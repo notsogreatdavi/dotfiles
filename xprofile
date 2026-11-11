@@ -1,3 +1,6 @@
+# DPI (Xft.dpi) e demais recursos do X
+[ -f "$HOME/.Xresources" ] && xrdb -merge "$HOME/.Xresources"
+
 # Intel GPU — VA-API com driver iHD
 export LIBVA_DRIVER_NAME=iHD
 
