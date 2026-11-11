@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup criptografado no Google Drive (restic + rclone)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/backup
+Nice=10
+IOSchedulingClass=idle

@@ -1,0 +1,27 @@
+# Dependências e artefatos que se recriam com install/build
+node_modules
+.venv
+venv
+__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.next
+.nuxt
+.turbo
+.gradle
+target
+dist
+build
+.cache
+
+# .NET e Unity
+obj
+**/bin/Debug
+**/bin/Release
+**/Library/PackageCache
+**/Library/Bee
+**/Library/Artifacts
+**/Library/ShaderCache
+**/Temp
+**/Logs

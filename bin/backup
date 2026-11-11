@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Backup criptografado (restic) no Google Drive (rclone).
+#
+# Uso: backup              faz o backup e aplica a retenção
+#      backup <args>       repassa para o restic com o repositório já configurado
+#                          ex.: backup snapshots | backup check | backup restore latest --target /tmp/r
+#
+# Senha do repositório: ~/.config/restic/password (guardar também no Bitwarden).
+
+set -euo pipefail
+
+DOTFILES=$HOME/10-19_dev/13_infra/13.01_dotfiles/backup
+
+export RESTIC_REPOSITORY=${RESTIC_REPOSITORY:-rclone:gdrive:restic-notebook}
+export RESTIC_PASSWORD_FILE=${RESTIC_PASSWORD_FILE:-$HOME/.config/restic/password}
+export RESTIC_CACHE_DIR=$HOME/.cache/restic
+
+if [ $# -gt 0 ]; then
+    exec restic "$@"
+fi
+
+notify() {
+    command -v notify-send >/dev/null && notify-send -u "$1" -a backup "Backup" "$2" || true
+}
+trap 'notify critical "Falhou (linha $LINENO). Veja: journalctl --user -u backup"' ERR
+
+# Listas versionadas + listas locais opcionais em ~/.config/restic (fora do repositório)
+LOCAL=$HOME/.config/restic
+
+paths=()
+while IFS= read -r line; do
+    case $line in ''|'#'*) continue ;; esac
+    [ -e "$HOME/$line" ] && paths+=("$HOME/$line") || echo "aviso: $HOME/$line não existe" >&2
+done < <(cat "$DOTFILES/include.txt" "$LOCAL/include-local.txt" 2>/dev/null)
+
+excludes=(--exclude-file "$DOTFILES/exclude.txt")
+[ -f "$LOCAL/exclude-local.txt" ] && excludes+=(--exclude-file "$LOCAL/exclude-local.txt")
+
+restic backup \
+    "${excludes[@]}" \
+    --exclude-caches \
+    --one-file-system \
+    --tag auto \
+    "${paths[@]}"
+
+restic forget --tag auto --keep-daily 7 --keep-weekly 4 --keep-monthly 6
+
+# prune reescreve dados no Drive; uma vez por semana basta
+if [ "$(date +%u)" = 7 ]; then
+    restic prune
+fi
+
+notify low "Concluído: $(restic snapshots --latest 1 --compact | sed -n '3p' | awk '{print $2, $3}')"

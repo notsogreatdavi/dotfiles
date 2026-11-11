@@ -1,0 +1,9 @@
+# Pastas enviadas ao backup, relativas ao $HOME (uma por linha)
+10-19_dev
+20-29_academico
+30-39_conhecimento
+90-99_arquivo
+40-49_midia/41_imagens
+40-49_midia/43_musica
+.ssh
+.gnupg

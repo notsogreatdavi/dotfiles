@@ -75,6 +75,12 @@ link "$DOTFILES_DIR/gtk/gtk-3.0/bookmarks" "$CONFIG_DIR/gtk-3.0/bookmarks"
 bash "$DOTFILES_DIR/thunar/settings.sh"
 xdg-mime default thunar.desktop inode/directory
 
+# Units de usuário do systemd
+mkdir -p "$CONFIG_DIR/systemd/user"
+for unit in "$DOTFILES_DIR/systemd/user/"*; do
+    link "$unit" "$CONFIG_DIR/systemd/user/$(basename "$unit")"
+done
+
 # Scripts em ~/.local/bin
 mkdir -p "$HOME/.local/bin"
 for script in "$DOTFILES_DIR/bin/"*; do
