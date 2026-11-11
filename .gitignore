@@ -1,6 +1,10 @@
-# Claude Code — instrucoes e permissoes locais, nao versionadas
+# Instrucoes e permissoes de ferramentas locais, nao versionadas
+AGENTS.md
 CLAUDE.md
 .claude/
+.opencode/
+.agents/
+.mcp.json
 
 # Backups de configuracao (.bak, .bak2, .bak-stratus, .bak.20260509)
 *.bak*
