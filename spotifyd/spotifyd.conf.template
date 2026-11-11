@@ -11,6 +11,8 @@ backend = "pulseaudio"
 
 device_name = "ArchLinux"
 device_type = "speaker"
+# Porta fixa do Spotify Connect para o firewall poder liberar só na LAN
+zeroconf_port = 57621
 
 cache_path = "/home/SEU_USUARIO/.cache/spotifyd"
 
