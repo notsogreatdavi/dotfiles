@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Roda um servidor MCP isolado com bubblewrap.
+#
+# O processo enxerga /usr e /etc (somente leitura), um $HOME vazio e apenas as
+# pastas liberadas pelas variáveis abaixo (listas separadas por ":"):
+#
+#   SANDBOX_RW        pastas com leitura e escrita
+#   SANDBOX_RO        pastas só leitura
+#   SANDBOX_NET       1 para manter a rede, 0 (padrão) para cortar
+#   SANDBOX_ENV       nomes de variáveis repassadas ao processo (o resto é limpo)
+#   SANDBOX_CWD       diretório de trabalho (padrão: primeira pasta de SANDBOX_RW)
+#
+# Uso: SANDBOX_RW=/a:/b mcp-sandbox comando [args...]
+# Debug: SANDBOX_DRY_RUN=1 mostra o comando bwrap sem executar.
+
+set -euo pipefail
+
+[ $# -ge 1 ] || { echo "uso: mcp-sandbox comando [args...]" >&2; exit 2; }
+
+args=(
+    --die-with-parent
+    --new-session
+    --unshare-all
+    --ro-bind /usr /usr
+    --symlink usr/bin /bin
+    --symlink usr/bin /sbin
+    --symlink usr/lib /lib
+    --symlink usr/lib /lib64
+    --ro-bind /etc /etc
+    --proc /proc
+    --dev /dev
+    --tmpfs /tmp
+    --tmpfs /run
+    --tmpfs "$HOME"
+    --clearenv
+    --setenv HOME "$HOME"
+    --setenv PATH /usr/local/bin:/usr/bin
+    --setenv LANG "${LANG:-C.UTF-8}"
+    --setenv TMPDIR /tmp
+)
+
+[ "${SANDBOX_NET:-0}" = 1 ] && args+=(--share-net)
+
+bind_list() {
+    local flag=$1 list=$2 dir
+    local IFS=:
+    for dir in $list; do
+        [ -n "$dir" ] || continue
+        dir=${dir/#\~/$HOME}
+        if [ ! -e "$dir" ]; then
+            echo "mcp-sandbox: ignorando $dir (não existe)" >&2
+            continue
+        fi
+        args+=("$flag" "$dir" "$dir")
+    done
+}
+
+bind_list --ro-bind "${SANDBOX_RO:-}"
+bind_list --bind "${SANDBOX_RW:-}"
+
+# Sem isso, escrita fora das pastas liberadas cai no tmpfs e some sem erro.
+args+=(--remount-ro "$HOME")
+
+IFS=: read -ra keep <<< "${SANDBOX_ENV:-}"
+for name in "${keep[@]}"; do
+    [ -n "$name" ] && [ -n "${!name+x}" ] && args+=(--setenv "$name" "${!name}")
+done
+
+cwd=${SANDBOX_CWD:-${SANDBOX_RW%%:*}}
+cwd=${cwd/#\~/$HOME}
+[ -n "$cwd" ] && [ -d "$cwd" ] && args+=(--chdir "$cwd")
+
+if [ "${SANDBOX_DRY_RUN:-0}" = 1 ]; then
+    printf '%q ' bwrap "${args[@]}" -- "$@"
+    echo
+    exit 0
+fi
+
+exec bwrap "${args[@]}" -- "$@"
