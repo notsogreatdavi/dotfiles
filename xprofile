@@ -6,3 +6,8 @@ export LIBVA_DRIVER_NAME=iHD
 
 # Qt — tema Stratus via qt6ct (sem isso o Qt ignora qualquer tema)
 export QT_QPA_PLATFORMTHEME=qt6ct
+
+# Monitor extra (HDMI-1) fica à esquerda do notebook; o padrão do X é pôr à direita
+if xrandr --query | grep -q "^HDMI-1 connected"; then
+    xrandr --output HDMI-1 --auto --left-of eDP-1
+fi
