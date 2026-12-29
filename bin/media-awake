@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Mantem a tela ligada enquanto midia toca (video no navegador, mpv, spotify, etc).
+# Sem midia tocando, o comportamento padrao volta (DPMS 600s + lock do logind).
+#
+# Deteccao, qualquer uma das duas basta:
+#   1. sink-input RUNNING no PipeWire (qualquer som saindo);
+#   2. player MPRIS em "Playing" via playerctl (cobre video mudo no navegador).
+#
+# Efeito enquanto toca: xset -dpms + systemd-inhibit --what=idle.
+
+set -u
+
+POLL=10
+INHIBIT_PID=""
+ACTIVE=0
+
+# Timeouts DPMS atuais, para restaurar exatamente o estado de antes
+mapfile -t DPMS_TIMEOUTS < <(xset q | sed -n 's/^ *Standby: \([0-9]*\).*Suspend: \([0-9]*\).*Off: \([0-9]*\)/\1\n\2\n\3/p')
+STANDBY=${DPMS_TIMEOUTS[0]:-600}
+SUSPEND=${DPMS_TIMEOUTS[1]:-600}
+OFF=${DPMS_TIMEOUTS[2]:-600}
+
+audio_playing() {
+    pactl list sink-inputs 2>/dev/null | grep -q 'State: RUNNING'
+}
+
+mpris_playing() {
+    playerctl -a status 2>/dev/null | grep -qix 'Playing'
+}
+
+playing() {
+    audio_playing || mpris_playing
+}
+
+start_inhibit() {
+    systemd-inhibit --what=idle --who=media-awake \
+        --why="reproducao de midia" --mode=block sleep infinity &
+    INHIBIT_PID=$!
+}
+
+stop_inhibit() {
+    if [ -n "$INHIBIT_PID" ]; then
+        pkill -P "$INHIBIT_PID" 2>/dev/null
+        kill "$INHIBIT_PID" 2>/dev/null
+        INHIBIT_PID=""
+    fi
+}
+
+restore() {
+    stop_inhibit
+    xset dpms "$STANDBY" "$SUSPEND" "$OFF"
+    xset +dpms
+    ACTIVE=0
+}
+
+cleanup() {
+    restore
+    exit 0
+}
+trap cleanup TERM INT
+
+while true; do
+    if playing; then
+        if [ "$ACTIVE" -eq 0 ]; then
+            xset -dpms
+            start_inhibit
+            ACTIVE=1
+        fi
+    elif [ "$ACTIVE" -eq 1 ]; then
+        restore
+    fi
+    sleep "$POLL"
+done

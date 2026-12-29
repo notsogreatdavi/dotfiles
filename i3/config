@@ -194,6 +194,7 @@ exec          --no-startup-id dex --autostart --environment i3
 exec          --no-startup-id xset s off
 exec          --no-startup-id xss-lock --transfer-sleep-lock -- lock
 exec          --no-startup-id xidlehook --not-when-audio --not-when-fullscreen --timer 600 'lock' ''
+exec          --no-startup-id media-awake
 exec          --no-startup-id dbus-update-activation-environment --systemd XDG_CURRENT_DESKTOP=i3
 exec          --no-startup-id libinput-gestures-setup start
 exec          --no-startup-id /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
