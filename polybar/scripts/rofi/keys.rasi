@@ -1,0 +1,11 @@
+/* Stratus: teclas das listas do rofi no estilo vim.
+ * Ctrl+j desce e Ctrl+k sobe. O rofi recusa a mesma tecla em duas ações, então
+ * o que Ctrl+j (aceitar) e Ctrl+k (apagar até o fim da linha) faziam muda de lugar.
+ * Os menus da polybar rodam com -no-config: cada tema importa este arquivo. */
+
+configuration {
+    kb-row-down:      "Down,Control+n,Control+j";
+    kb-row-up:        "Up,Control+p,Control+k";
+    kb-accept-entry:  "Control+m,Return,KP_Enter";
+    kb-remove-to-eol: "Control+Alt+k";
+}

@@ -6,6 +6,7 @@ configuration {
 }
 
 @import "colors.rasi"
+@import "keys.rasi"
 
 window {
     transparency:     "real";
