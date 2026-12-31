@@ -58,6 +58,8 @@ tiling_drag modifier titlebar
 
 bindsym $mod+Return       exec ghostty
 bindsym $mod+d            exec --no-startup-id ~/.config/rofi/launchers/type-7/launcher.sh
+bindsym $mod+g            exec --no-startup-id ~/.config/rofi/launchers/type-7/launcher.sh window
+bindsym $mod+m            exec --no-startup-id menus
 bindsym $mod+o            exec --no-startup-id ~/.config/polybar/scripts/powermenu.sh
 bindsym $mod+Shift+q      kill
 

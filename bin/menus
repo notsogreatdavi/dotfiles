@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Menu dos menus da polybar: a primeira letra abre o menu correspondente, sem mouse.
+# Uso: menus (no i3: $mod+m)
+
+set -euo pipefail
+
+readonly SCRIPTS="$HOME/.config/polybar/custom/scripts"
+readonly THEME="$HOME/.config/polybar/scripts/rofi/menu.rasi"
+
+# -matching prefix + -auto-select: ao sobrar um item na lista, ele abre na hora
+choice=$(printf '%s\n' volume bluetooth wifi energia calendario |
+    rofi -dmenu -no-config -i -no-custom -matching prefix -auto-select -p "menus" -theme "$THEME" \
+        -theme-str 'window { location: center; anchor: center; x-offset: 0; y-offset: 0; } listview { lines: 5; }') || exit 0
+
+case "$choice" in
+    volume)     exec bash "$SCRIPTS/rofi-mixer-menu.sh" ;;
+    bluetooth)  exec bash "$SCRIPTS/rofi-bluetooth-menu.sh" ;;
+    wifi)       exec bash "$SCRIPTS/rofi-wifi-menu.sh" ;;
+    energia)    exec bash "$SCRIPTS/rofi-battery-menu.sh" ;;
+    calendario) exec bash "$SCRIPTS/rofi-calendar-menu.sh" ;;
+esac

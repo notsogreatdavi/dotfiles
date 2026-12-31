@@ -13,6 +13,6 @@
 dir="$HOME/.config/rofi/launchers/type-7"
 theme='style-5'
 
-## Run
+## Run (modo opcional no primeiro argumento: drun, run, window, filebrowser)
 rofi \
-  -show drun -drun-match-fields name -theme ${dir}/${theme}.rasi
+  -show "${1:-drun}" -drun-match-fields name -theme ${dir}/${theme}.rasi
