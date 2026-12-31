@@ -1,0 +1,20 @@
+/* Stratus: cola de atalhos do i3 (Super+F1), lista em i3/cola.txt.
+ * Digitar i3, zsh, vim, zed, web ou tmux filtra a seção; Esc fecha. */
+
+@import "menu.rasi"
+
+window {
+    location: center;
+    anchor:   center;
+    x-offset: 0px;
+    y-offset: 0px;
+    width:    760px;
+}
+
+listview {
+    lines: 18;
+}
+
+element {
+    padding: 4px 12px;
+}

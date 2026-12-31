@@ -1,0 +1,71 @@
+i3    Super+Enter              terminal
+i3    Super+d                  abrir um programa
+i3    Super+g                  ir para uma janela aberta
+i3    Super+h j k l            focar janela (esq, baixo, cima, dir)
+i3    Super+Shift+h j k l      mover a janela
+i3    Super+1..0               ir para o workspace
+i3    Super+Shift+1..0         mandar a janela para o workspace
+i3    Super+Tab                voltar ao workspace anterior
+i3    Super+b / Super+v        próxima janela ao lado / embaixo
+i3    Super+f                  tela cheia
+i3    Super+w / s / e          abas / pilha / lado a lado
+i3    Super+Shift+Space        janela flutuante
+i3    Super+r                  modo resize (hjkl, Esc sai)
+i3    Super+Ctrl+h l           focar o outro monitor
+i3    Super+Ctrl+Shift+h l     levar o workspace para o outro monitor
+i3    Super+Shift+q            fechar a janela
+i3    Super+Shift+x            bloquear a tela
+i3    Super+m                  menus (volume, bluetooth, wifi...)
+i3    Super+Shift+s            captura de tela
+zsh   Esc ou Caps              modo normal (i volta a escrever)
+zsh   k / j                    histórico, no modo normal
+zsh   0 / $                    início / fim da linha
+zsh   cw / dw / dd             trocar palavra / apagar palavra / linha
+zsh   Ctrl+r                   buscar no histórico
+zsh   Ctrl+t                   inserir caminho de arquivo
+zsh   Ctrl+e                   aceitar a sugestão cinza
+vim   h j k l                  esquerda, baixo, cima, direita
+vim   w / b / e                próxima palavra / anterior / fim
+vim   gg / G                   topo / fim do arquivo
+vim   5j / 3w                  número repete o movimento
+vim   i / a / o                inserir antes / depois / linha nova
+vim   dd / yy / p              apagar linha / copiar linha / colar
+vim   ciw                      trocar a palavra
+vim   ci" e Espaço             trocar o texto entre aspas
+vim   " ' ` ^ ~                teclas mortas: aperte Espaço em seguida
+vim   /texto, n / N            buscar, próximo / anterior
+vim   u / Ctrl+r               desfazer / refazer
+vim   .                        repetir a última edição
+zed   Ctrl+p                   abrir arquivo (no modo normal)
+zed   :                        paleta de comandos
+zed   :w / :q                  salvar / fechar a aba
+zed   :42                      ir para a linha 42
+zed   g t / g T                próxima aba / anterior
+zed   Ctrl+o / Ctrl+i          voltar / avançar de onde estava
+zed   g d                      ir para a definição
+zed   g A                      ver todas as referências
+zed   g h                      ver erro ou documentação
+zed   ] d  /  [ d              próximo erro / anterior
+zed   g .                      ações de código (correção rápida)
+zed   c d                      renomear símbolo
+zed   g c c                    comentar a linha (no visual: g c)
+zed   g s / g S                símbolo no arquivo / no projeto
+zed   g /                      buscar no projeto
+zed   Ctrl+w v / s / q         dividir ao lado / embaixo / fechar
+zed   Ctrl+w h j k l           trocar de painel
+zed   Ctrl+` (2 vezes)         abrir ou fechar o terminal
+zed   Ctrl+Shift+e             ir à árvore de arquivos (Esc volta)
+zed   árvore: j k h l Enter    mover, fechar/abrir pasta, abrir
+zed   árvore: % / d            novo arquivo / nova pasta
+zed   árvore: R / D            renomear / apagar
+web   j / k                    rolar para baixo / cima
+web   d / u                    meia página para baixo / cima
+web   f / F                    abrir link por letra / em aba nova
+web   J / K                    aba anterior / próxima
+web   H / L                    voltar / avançar
+web   t / x / X                nova aba / fechar / reabrir
+web   o / T                    abrir endereço / buscar aba
+web   ?                        ajuda do Vimium
+tmux  Ctrl+a |  e  Ctrl+a -    dividir painel (lado / embaixo)
+tmux  Ctrl+a h j k l           trocar de painel
+tmux  Ctrl+a [                 modo de cópia (v seleciona, y copia)
