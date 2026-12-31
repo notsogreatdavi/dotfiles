@@ -104,6 +104,12 @@ VI_MODE_CURSOR_VISUAL=2
 
 source $ZSH/oh-my-zsh.sh
 
+# fzf (Ctrl+R histórico, Ctrl+T arquivos, Alt+C diretórios) e zoxide (z, zi).
+# Depois do oh-my-zsh para o fzf sobrescrever o Ctrl+R do vi-mode; ambos só ativam se instalados.
+command -v fzf >/dev/null && source <(fzf --zsh)
+command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
+
+
 # User configuration
 
 # export MANPATH="/usr/local/man:$MANPATH"
