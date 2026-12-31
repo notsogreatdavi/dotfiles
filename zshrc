@@ -92,7 +92,15 @@ ZSH_THEME="powerlevel10k/powerlevel10k"
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
+plugins=(git vi-mode zsh-autosuggestions zsh-syntax-highlighting)
+
+# vi-mode: o plugin copia cada delete/yank para o clipboard do sistema, o que
+# apagaria o que foi copiado no navegador; desligado. Esc vira normal mode em 100 ms.
+VI_MODE_DISABLE_CLIPBOARD=true
+KEYTIMEOUT=10
+# Cursor em barra no insert e em bloco no normal e no visual, como no vim
+VI_MODE_SET_CURSOR=true
+VI_MODE_CURSOR_VISUAL=2
 
 source $ZSH/oh-my-zsh.sh
 
