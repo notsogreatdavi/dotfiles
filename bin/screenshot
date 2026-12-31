@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Captura região da tela e copia para o clipboard.
+# Captura a tela e copia para o clipboard.
+# Uso: screenshot [region|window|screen]
+#   region  seleção com o mouse (padrão)
+#   window  janela com foco
+#   screen  monitor com foco
 # Para garantir 100% de opacidade, coloque a janela alvo em fullscreen ($mod+f no i3)
 # antes de disparar — o picom força opacity=1.0 em janelas com _NET_WM_STATE_FULLSCREEN.
 set -euo pipefail
@@ -10,6 +14,19 @@ readonly OUT_FILE="$OUT_DIR/screenshot-$TIMESTAMP.png"
 
 capture_region() {
     maim -s "$OUT_FILE"
+}
+
+capture_window() {
+    maim -i "$(xdotool getactivewindow)" "$OUT_FILE"
+}
+
+# O i3 sabe qual monitor tem o foco e o retângulo dele
+capture_screen() {
+    local output geometry
+    output=$(i3-msg -t get_workspaces | jq -r '.[] | select(.focused) | .output')
+    geometry=$(i3-msg -t get_outputs | jq -r --arg name "$output" \
+        '.[] | select(.name == $name) | .rect | "\(.width)x\(.height)+\(.x)+\(.y)"')
+    maim -g "$geometry" "$OUT_FILE"
 }
 
 copy_to_clipboard() {
@@ -31,8 +48,14 @@ notify_saved() {
 }
 
 main() {
+    local mode="${1:-region}"
+    case "$mode" in
+        region|window|screen) ;;
+        *) echo "Uso: screenshot [region|window|screen]" >&2; exit 2 ;;
+    esac
+
     mkdir -p "$OUT_DIR"
-    capture_region || exit 1
+    "capture_$mode" || exit 1
     copy_to_clipboard
     notify_saved &
     disown
