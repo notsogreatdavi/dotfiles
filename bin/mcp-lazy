@@ -1,0 +1,429 @@
+#!/usr/bin/python3 -IS
+"""Sobe um servidor MCP stdio só quando há chamada e o encerra quando fica ocioso.
+
+Uso: mcp-lazy [opções] -- comando [args...]
+
+  --idle SEGUNDOS      tempo sem chamadas até encerrar o servidor (padrão: 600)
+  --replay a,b         ferramentas de estado de sessão: o que deu certo é repetido
+                       após reiniciar. Se a primeira falhar na repetição, as
+                       chamadas são recusadas até ela dar certo
+  --resume-guard a,b,c após reiniciar, só libera as outras ferramentas quando b
+                       (depois de um a) ou c der certo
+
+Handshake e listagens são respondidos a partir de um cache em ~/.cache/mcp-lazy.
+Sem cache, o servidor real sobe uma vez para preenchê-lo e é encerrado.
+"""
+import hashlib
+import json
+import os
+import selectors
+import subprocess
+import sys
+import time
+
+LISTS = {
+    "tools/list": ("tools", "tools"),
+    "prompts/list": ("prompts", "prompts"),
+    "resources/list": ("resources", "resources"),
+    "resources/templates/list": ("resourceTemplates", "resources"),
+}
+START_TIMEOUT = 25
+INTERNAL = "mcp-lazy-"
+
+
+def log(*parts):
+    print("mcp-lazy:", *parts, file=sys.stderr, flush=True)
+
+
+def failed(result):
+    """O Unity devolve falha com isError falso e success falso no conteúdo."""
+    data = result.get("structuredContent") or {}
+    return bool(result.get("isError")) or data.get("success") is False
+
+
+class LineReader:
+    def __init__(self, fd):
+        self.fd = fd
+        self.buffer = b""
+        self.closed = False
+
+    def read(self):
+        chunk = os.read(self.fd, 65536)
+        if not chunk:
+            self.closed = True
+            return []
+        *lines, self.buffer = (self.buffer + chunk).split(b"\n")
+        messages = []
+        for line in lines:
+            try:
+                messages.append(json.loads(line))
+            except ValueError:
+                if line.strip():
+                    log("linha ignorada:", line[:200])
+        return messages
+
+
+def cache_path(command, protocol):
+    """Muda com o comando, o ambiente, o protocolo ou o executável."""
+    parts = [protocol, *command]
+    parts += [str(os.stat(arg).st_mtime_ns) for arg in command if os.path.isfile(arg)]
+    env = os.environ
+    for name in sorted(env):
+        if name.startswith("SANDBOX_") and name != "SANDBOX_RW":
+            parts.append(f"{name}={env[name]}")
+    key = hashlib.sha256("\0".join(parts).encode()).hexdigest()[:16]
+    base = env.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    return os.path.join(base, "mcp-lazy", key + ".json")
+
+
+class Proxy:
+    def __init__(self, command, idle, replay, guard):
+        self.command = command
+        self.idle = idle
+        self.replay = replay
+        self.guard = guard
+        self.path = None
+        self.cache = None
+        self.seen = {}
+        self.selector = selectors.DefaultSelector()
+        self.client = LineReader(sys.stdin.fileno())
+        self.selector.register(self.client.fd, selectors.EVENT_READ, "client")
+        self.child = None
+        self.server = None
+        self.init_params = None
+        self.log_level = None
+        self.pending = {}
+        self.server_pending = set()
+        self.queue = []
+        self.pin = None
+        self.extras = []
+        self.pinned = True
+        self.listed = False
+        self.awaiting = {}
+        self.used = False
+        self.guarded = False
+        self.altered = False
+        self.last_used = time.monotonic()
+        self.internal = 0
+
+    def load(self):
+        try:
+            with open(self.path) as handle:
+                return json.load(handle)
+        except (OSError, ValueError):
+            return None
+
+    def save(self):
+        os.makedirs(os.path.dirname(self.path), mode=0o700, exist_ok=True)
+        temp = f"{self.path}.{os.getpid()}"
+        with open(temp, "w") as handle:
+            json.dump(self.cache, handle)
+        os.replace(temp, self.path)
+
+    def to_client(self, message):
+        sys.stdout.buffer.write(json.dumps(message).encode() + b"\n")
+        sys.stdout.buffer.flush()
+
+    def reply(self, request_id, result=None, error=None):
+        message = {"jsonrpc": "2.0", "id": request_id}
+        if error:
+            message["error"] = {"code": error[0], "message": error[1]}
+        else:
+            message["result"] = result
+        self.to_client(message)
+
+    def to_server(self, message):
+        self.child.stdin.write(json.dumps(message).encode() + b"\n")
+        self.child.stdin.flush()
+
+    def call_server(self, method, params=None):
+        """Requisição do próprio proxy; o que chegar no meio é repassado."""
+        self.internal += 1
+        request_id = f"{INTERNAL}{self.internal}"
+        message = {"jsonrpc": "2.0", "id": request_id, "method": method}
+        if params is not None:
+            message["params"] = params
+        self.to_server(message)
+        deadline = time.monotonic() + START_TIMEOUT
+        while time.monotonic() < deadline:
+            for key, _ in self.selector.select(max(0, deadline - time.monotonic())):
+                if key.data == "client":
+                    self.queue.extend(self.client.read())
+                    if self.client.closed:
+                        raise SystemExit(0)
+                    continue
+                found = None
+                for incoming in self.server.read():
+                    if incoming.get("id") == request_id and "method" not in incoming:
+                        found = incoming
+                    else:
+                        self.from_server(incoming)
+                if found:
+                    if "error" in found:
+                        raise RuntimeError(found["error"].get("message", method))
+                    return found["result"]
+                if self.server.closed:
+                    raise RuntimeError("servidor encerrou durante " + method)
+        raise RuntimeError("sem resposta para " + method)
+
+    def fetch_list(self, method):
+        field = LISTS[method][0]
+        items, cursor = [], None
+        while True:
+            result = self.call_server(method, {"cursor": cursor} if cursor else {})
+            items.extend(result.get(field, []))
+            cursor = result.get("nextCursor")
+            if not cursor:
+                return items
+
+    def start(self):
+        if self.child:
+            return
+        self.child = subprocess.Popen(
+            self.command, stdin=subprocess.PIPE, stdout=subprocess.PIPE
+        )
+        self.server = LineReader(self.child.stdout.fileno())
+        self.selector.register(self.server.fd, selectors.EVENT_READ, "server")
+        init = self.call_server("initialize", self.init_params)
+        self.to_server({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        if self.log_level:
+            self.call_server("logging/setLevel", self.log_level)
+        lists = {}
+        for method, (_, capability) in LISTS.items():
+            if capability in init.get("capabilities", {}):
+                try:
+                    lists[method] = self.fetch_list(method)
+                except RuntimeError as error:
+                    log(method, error)
+        fresh = {"init": init, "lists": lists}
+        if fresh != self.cache:
+            self.cache = fresh
+            self.save()
+        for method, items in lists.items():
+            if method in self.seen and self.seen[method] != items:
+                kind = LISTS[method][1]
+                self.to_client({
+                    "jsonrpc": "2.0",
+                    "method": f"notifications/{kind}/list_changed",
+                })
+        for params in self.extras:
+            self.replay_call(params)
+        self.pinned = self.pin is None
+
+    def replay_call(self, params):
+        self.altered = True
+        try:
+            done = not failed(self.call_server("tools/call", params))
+        except RuntimeError as error:
+            log(error)
+            done = False
+        if not done:
+            log("não repetiu", params["name"])
+        return done
+
+    def stop(self, reason):
+        if not self.child:
+            return
+        child, self.child = self.child, None
+        self.selector.unregister(self.server.fd)
+        self.server = None
+        try:
+            child.stdin.close()
+        except OSError:
+            pass
+        try:
+            child.wait(3)
+        except subprocess.TimeoutExpired:
+            child.terminate()
+            try:
+                child.wait(3)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait()
+        child.stdout.close()
+        for request_id in list(self.pending):
+            self.reply(request_id, error=(-32000, f"mcp-lazy: {reason}"))
+        self.pending.clear()
+        self.server_pending.clear()
+        if self.used and self.guard:
+            self.guarded = True
+        self.used = False
+        self.altered = False
+        self.listed = False
+        self.awaiting.clear()
+        log("servidor encerrado:", reason)
+
+    def from_server(self, message):
+        method = message.get("method")
+        if method is None:
+            request_id = message.get("id")
+            if str(request_id).startswith(INTERNAL):
+                return
+            listed = self.pending.pop(request_id, None)
+            result = message.get("result")
+            sent = self.awaiting.pop(request_id, None)
+            if sent and result is not None and not failed(result):
+                self.succeeded(sent)
+            if listed in LISTS and result and not result.get("nextCursor"):
+                items = result.get(LISTS[listed][0], [])
+                self.seen[listed] = items
+                # Lista mudada por ferramenta de sessão não vale para o próximo início.
+                if not self.altered:
+                    self.cache["lists"][listed] = items
+                    self.save()
+        elif "id" in message:
+            self.server_pending.add(message["id"])
+        self.last_used = time.monotonic()
+        self.to_client(message)
+
+    def succeeded(self, params):
+        name = params.get("name")
+        if self.guard and name == self.guard[0]:
+            self.listed = True
+        elif name in self.guard[1:]:
+            self.guarded = False
+        if name in self.replay:
+            if name == self.replay[0]:
+                self.pin, self.pinned = params, True
+            else:
+                self.extras.append(params)
+
+    def refusal(self, name):
+        if self.guarded:
+            lister, selector, *openers = self.guard
+            selecting = name == selector and self.listed
+            if not (selecting or name == lister or name in openers):
+                return (
+                    "O servidor reiniciou depois de ficar ocioso e a seleção "
+                    f"anterior se perdeu. Chame {lister} e depois {selector}, "
+                    f"ou {' ou '.join(openers)}."
+                )
+        if not self.pinned and name != self.replay[0]:
+            self.pinned = self.replay_call(self.pin)
+            if not self.pinned:
+                return (
+                    f"O servidor reiniciou e {self.replay[0]} falhou ao ser "
+                    "repetida. Chame-a de novo antes de continuar."
+                )
+        return None
+
+    def from_client(self, message):
+        method = message.get("method")
+        request_id = message.get("id")
+        try:
+            if method is None:
+                self.server_pending.discard(request_id)
+                if self.child:
+                    self.to_server(message)
+            elif request_id is None:
+                if method == "notifications/cancelled":
+                    cancelled = message.get("params", {}).get("requestId")
+                    self.pending.pop(cancelled, None)
+                    self.last_used = time.monotonic()
+                if method != "notifications/initialized" and self.child:
+                    self.to_server(message)
+            else:
+                self.handle_request(method, request_id, message)
+        except (OSError, RuntimeError) as error:
+            self.stop(str(error))
+            if method and request_id is not None:
+                self.reply(request_id, error=(-32000, f"mcp-lazy: {error}"))
+
+    def handle_request(self, method, request_id, message):
+        if method == "initialize":
+            self.init_params = message.get("params", {})
+            self.path = cache_path(
+                self.command, self.init_params.get("protocolVersion", "")
+            )
+            self.cache = self.load()
+            if not self.cache:
+                self.start()
+                self.stop("cache preenchido")
+            result = json.loads(json.dumps(self.cache["init"]))
+            capabilities = result.setdefault("capabilities", {})
+            if "tools" in capabilities:
+                capabilities["tools"]["listChanged"] = True
+            self.reply(request_id, result)
+        elif method == "ping":
+            self.reply(request_id, {})
+        elif method == "server/discover" or not self.cache:
+            self.reply(request_id, error=(-32601, "Method not found"))
+        elif method in LISTS and not self.child:
+            items = self.cache["lists"].get(method)
+            if items is None:
+                self.reply(request_id, error=(-32601, "Method not found"))
+            else:
+                self.seen[method] = items
+                self.reply(request_id, {LISTS[method][0]: items})
+        elif method == "logging/setLevel" and not self.child:
+            self.log_level = message.get("params")
+            self.reply(request_id, {})
+        else:
+            self.forward(method, request_id, message)
+
+    def forward(self, method, request_id, message):
+        self.start()
+        self.last_used = time.monotonic()
+        params = message.get("params") or {}
+        if method in ("tools/call", "resources/read"):
+            refusal = self.refusal(params.get("name"))
+            if refusal and method == "tools/call":
+                content = [{"type": "text", "text": refusal}]
+                self.reply(request_id, {"isError": True, "content": content})
+                return
+            if refusal:
+                self.reply(request_id, error=(-32000, refusal))
+                return
+        if method == "tools/call":
+            call = {k: params[k] for k in ("name", "arguments") if k in params}
+            if call.get("name") in self.replay:
+                self.altered = True
+            self.awaiting[request_id] = call
+            self.used = True
+        # Página seguinte de uma listagem não substitui o cache.
+        self.pending[request_id] = None if params.get("cursor") else method
+        self.to_server(message)
+
+    def run(self):
+        try:
+            while not self.client.closed:
+                while self.queue:
+                    self.from_client(self.queue.pop(0))
+                timeout = None
+                if self.child and not self.pending and not self.server_pending:
+                    timeout = self.last_used + self.idle - time.monotonic()
+                    if timeout <= 0:
+                        self.stop(f"ocioso há {self.idle} s")
+                        continue
+                for key, _ in self.selector.select(timeout):
+                    if key.data == "client":
+                        self.queue.extend(self.client.read())
+                    elif self.server:
+                        for message in self.server.read():
+                            self.from_server(message)
+                        if self.server.closed:
+                            self.stop("servidor encerrou")
+        finally:
+            self.pending.clear()
+            self.stop("cliente desconectou")
+
+
+def main():
+    args = sys.argv[1:]
+    options = {"--idle": "600", "--replay": "", "--resume-guard": ""}
+    while args and args[0] in options and len(args) > 1:
+        options[args[0]] = args[1]
+        args = args[2:]
+    if args[:1] != ["--"] or len(args) < 2:
+        sys.exit(__doc__)
+    names = lambda value: [name for name in value.split(",") if name]
+    Proxy(
+        args[1:],
+        int(options["--idle"]),
+        names(options["--replay"]),
+        names(options["--resume-guard"]),
+    ).run()
+
+
+if __name__ == "__main__":
+    main()
