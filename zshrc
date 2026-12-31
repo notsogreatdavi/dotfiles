@@ -109,6 +109,18 @@ source $ZSH/oh-my-zsh.sh
 command -v fzf >/dev/null && source <(fzf --zsh)
 command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
 
+# Setas desligadas na linha de comando para forçar o vim. O menu do Tab continua
+# aceitando setas. Sem o bind a seta viraria Esc + "[A", por isso o aviso.
+warn-arrow-key() { zle -M 'setas desligadas: Esc e k/j (ou Ctrl+P/N) no histórico, Ctrl+E aceita a sugestão' }
+zle -N warn-arrow-key
+ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=(warn-arrow-key)
+for keymap in viins vicmd visual; do
+  for key in '^[[A' '^[[B' '^[[C' '^[[D' '^[OA' '^[OB' '^[OC' '^[OD' \
+             '^[[1;5A' '^[[1;5B' '^[[1;5C' '^[[1;5D'; do
+    bindkey -M $keymap $key warn-arrow-key
+  done
+done
+unset keymap key
 
 # User configuration
 
