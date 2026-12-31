@@ -5,6 +5,7 @@ CLAUDE.md
 .opencode/
 .agents/
 .mcp.json
+NOTAS.md
 
 # Backups de configuracao (.bak, .bak2, .bak-stratus, .bak.20260509)
 *.bak*
