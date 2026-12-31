@@ -1,0 +1,18 @@
+# /etc/systemd/system/qbittorrent-nox.service
+# Roda o qBittorrent headless como o usuario qbt (do pacote), no grupo media
+# para escrever em /srv/media/downloads. WebUI na porta 8080.
+[Unit]
+Description=qBittorrent-nox
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=qbt
+Group=qbt
+UMask=0002
+ExecStart=/usr/bin/qbittorrent-nox
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

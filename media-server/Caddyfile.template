@@ -1,0 +1,78 @@
+# Caddyfile do late-night-shit (portal de login + proxy).
+# Copie para /etc/caddy/Caddyfile e substitua os placeholders:
+#   __JWT__                 chave aleatoria: openssl rand -hex 32 (a MESMA nas duas ocorrencias)
+#   __BCRYPT_HASH__         hash bcrypt da senha: caddy hash-password
+#   __RADARR_API_KEY__      grep ApiKey em /var/lib/radarr/config.xml
+#   __SONARR_API_KEY__      grep ApiKey em /var/lib/sonarr/config.xml
+# Depois: chown root:caddy + chmod 640.
+# Requer Caddy com o plugin caddy-security (ver README).
+
+{
+	order authenticate before respond
+	order authorize before reverse_proxy
+	order authorize before file_server
+
+	security {
+		local identity store localdb {
+			realm local
+			path /var/lib/caddy/users.json
+			user latenightshit {
+				name "Late Night Shit"
+				email latenightshit@lns.local
+				password "bcrypt:14:__BCRYPT_HASH__" overwrite
+				roles authp/user
+			}
+		}
+
+		authentication portal myportal {
+			crypto key sign-verify __JWT__
+			enable identity store localdb
+			cookie lifetime 2592000
+			trust login redirect uri domain partial ts.net path prefix /
+		}
+
+		authorization policy mypolicy {
+			set auth url /auth/
+			crypto key verify __JWT__
+			allow roles authp/user
+			acl rule {
+				comment allow latenightshit
+				match role authp/user
+				allow stop log info
+			}
+		}
+	}
+}
+
+:8088 {
+	encode gzip
+	root * /srv/late-night-shit
+
+	handle /auth* {
+		authenticate with myportal
+	}
+
+	handle {
+		route {
+			authorize with mypolicy
+
+			handle_path /jellyfin/* {
+				reverse_proxy 127.0.0.1:8096
+			}
+			handle_path /radarr/* {
+				reverse_proxy 127.0.0.1:7878 {
+					header_up X-Api-Key __RADARR_API_KEY__
+				}
+			}
+			handle_path /sonarr/* {
+				reverse_proxy 127.0.0.1:8989 {
+					header_up X-Api-Key __SONARR_API_KEY__
+				}
+			}
+			handle {
+				try_files {path} /index.html
+				file_server
+			}
+		}
+	}
+}
