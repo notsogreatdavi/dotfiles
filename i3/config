@@ -228,6 +228,6 @@ exec          --no-startup-id i3-msg "workspace 4; workspace 3; workspace 2; wor
 
 exec          --no-startup-id ~/.screenlayout/layout.sh
 exec_always   --no-startup-id feh --bg-scale ~/Pictures/wallpaper/theme-stratus.png
-exec_always   --no-startup-id setxkbmap -layout us,br -variant intl, -option 'grp:alt_shift_toggle'
+exec_always   --no-startup-id setxkbmap -layout us,br -variant intl, -option 'grp:alt_shift_toggle,caps:escape_shifted_capslock'
 exec_always   --no-startup-id ~/.config/polybar/launch.sh
 exec_always   --no-startup-id picom --config ~/.config/picom/picom.conf
