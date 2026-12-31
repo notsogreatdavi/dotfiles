@@ -86,6 +86,18 @@ bindsym $mod+Shift+Down      move down
 bindsym $mod+Shift+Up        move up
 bindsym $mod+Shift+Right     move right
 
+# ─── Keybindings: Monitores ──────────────────────────────────────────────────
+
+bindsym $mod+Ctrl+h         focus output left
+bindsym $mod+Ctrl+l         focus output right
+bindsym $mod+Ctrl+Left      focus output left
+bindsym $mod+Ctrl+Right     focus output right
+
+bindsym $mod+Ctrl+Shift+h         move workspace to output left
+bindsym $mod+Ctrl+Shift+l         move workspace to output right
+bindsym $mod+Ctrl+Shift+Left      move workspace to output left
+bindsym $mod+Ctrl+Shift+Right     move workspace to output right
+
 # ─── Keybindings: Layout ─────────────────────────────────────────────────────
 
 bindsym $mod+b           split h
@@ -161,7 +173,7 @@ bindsym $mod+Shift+t exec --no-startup-id rotate-screen
 bindsym $mod+Shift+c exec i3-msg reload
 bindsym $mod+Shift+r restart
 bindsym $mod+Shift+e exec --no-startup-id confirm "Sair do i3?" "A sessão X será encerrada. Janelas abertas vão fechar sem salvar." "sair" && i3-msg exit
-bindsym $mod+Ctrl+l  exec lock
+bindsym $mod+Shift+x exec lock
 
 # ─── Modo: Resize ─────────────────────────────────────────────────────────────
 
