@@ -21,7 +21,9 @@ PopupWindow {
     color: "transparent"
     mask: Region { item: column }
 
+    // sem isto a pausa fica presa quando a janela some com o mouse em cima
     onVisibleChanged: if (!visible) Notifications.hovered = false
+    Component.onDestruction: Notifications.hovered = false
 
     Column {
         id: column
