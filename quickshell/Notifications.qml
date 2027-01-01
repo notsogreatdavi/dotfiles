@@ -58,7 +58,13 @@ Singleton {
     }
 
     function dismissNewest() {
-        if (toasts.length) dismiss(Math.max(...toasts.map(entry => entry.key)))
+        const entry = Logic.newest(toasts)
+        if (entry) dismiss(entry.key)
+    }
+
+    // o passageiro não fica na central: sai assim que deixa de ter lugar na tela
+    function sweep() {
+        entries.filter(entry => entry.transient && !entry.toast).forEach(entry => dismiss(entry.key, true))
     }
 
     function dismissShown() {

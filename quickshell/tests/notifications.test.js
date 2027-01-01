@@ -59,6 +59,11 @@ test("o aviso atualizado troca o antigo pela chave, sem contar como descartado",
     assert.deepStrictEqual(keys(added.dropped), [])
 })
 
+test("o mais novo é o de chegada mais recente, não o de maior chave", () => {
+    assert.strictEqual(Logic.newest([note(1, { time: 30 }), note(2, { time: 20 })]).key, 1)
+    assert.strictEqual(Logic.newest([]), null)
+})
+
 test("o histórico guarda 20 e devolve os que caíram", () => {
     const list = Array.from({ length: 20 }, (_, i) => note(20 - i))
     const added = Logic.add(list, note(21))

@@ -76,6 +76,10 @@ function add(list, entry) {
     return { list: kept.slice(0, HISTORY), dropped: dropped.concat(kept.slice(HISTORY)) }
 }
 
+function newest(list) {
+    return list.reduce(function (best, entry) { return !best || entry.time > best.time ? entry : best }, null)
+}
+
 // o que cabe na tela agora, na ordem de cima para baixo
 function visible(list, dnd) {
     var pending = list.filter(function (entry) { return entry.toast && (!dnd || entry.urgency === CRITICAL) })
@@ -132,4 +136,4 @@ function level(title, text, value, icon) {
 }
 
 if (typeof module !== "undefined")
-    module.exports = { timeout, plain, appName, glyph, buttons, add, visible, ago, move, refocus, hint, level }
+    module.exports = { timeout, plain, appName, glyph, buttons, add, newest, visible, ago, move, refocus, hint, level }
