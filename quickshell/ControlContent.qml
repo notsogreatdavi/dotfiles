@@ -63,7 +63,7 @@ Item {
         switch (id) {
         case "wifi": Networking.wifiEnabled = !Networking.wifiEnabled; break
         case "bluetooth": adapter.enabled = !adapter.enabled; break
-        case "dnd": Dunst.togglePause(); break
+        case "dnd": Notifications.toggleDnd(); break
         case "mic": source.audio.muted = !source.audio.muted; break
         case "volume": sink.audio.muted = !sink.audio.muted; break
         case "brightness": break
@@ -167,7 +167,7 @@ Item {
                 width: parent.cell
                 density: root.density
                 focused: root.current === "dnd"
-                on: Dunst.paused
+                on: Notifications.dnd
                 code: on ? 0xF009B : 0xF009A
                 title: "Não perturbe"
                 sub: on ? "ligado" : "desligado"

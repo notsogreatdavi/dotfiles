@@ -30,6 +30,10 @@ PanelWindow {
         color: Theme.darkBorder
     }
 
+    Toasts {
+        host: bar
+    }
+
     Row {
         id: left
         x: Theme.edge
@@ -79,9 +83,20 @@ PanelWindow {
         Divider {}
         Indicator {
             density: bar.density
-            code: Dunst.paused ? 0xF009B : 0xF009A
-            iconColor: Dunst.paused ? Theme.textSecondary : Theme.textPrimary
-            onClicked: button => button === Qt.RightButton ? Dunst.togglePause() : Dunst.history()
+            code: Notifications.dnd ? 0xF009B : 0xF009A
+            iconColor: Notifications.dnd ? Theme.textSecondary : Theme.textPrimary
+            onClicked: button => { if (button === Qt.RightButton) Notifications.toggleDnd() }
+
+            // aviso ainda não visto
+            Rectangle {
+                visible: Notifications.unseen
+                x: parent.width - width + 2
+                y: (parent.height - bar.density.icon) / 2 - 2
+                width: 6
+                height: 6
+                radius: 3
+                color: Theme.accentPrimary
+            }
         }
         Clock {
             density: bar.density
