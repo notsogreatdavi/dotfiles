@@ -110,6 +110,14 @@ function refocus(items, focus, position) {
     return item ? { id: item.id, button: -1 } : { id: "", button: -1 }
 }
 
+// rodapé da central conforme o item em foco
+function hint(id, buttons) {
+    if (id === "clear") return "j k mover · Enter limpar · Esc fechar"
+    if (id === "dnd") return "j k mover · Enter ligar · Esc fechar"
+    if (buttons > 1) return "j k mover · h l botão · d dispensar · Esc fechar"
+    return "j k mover · " + (buttons ? "Enter abrir · " : "") + "d dispensar · Esc fechar"
+}
+
 // notificação do bin/osd: título "Volume" ou "Brilho", corpo "60%" ou "mudo", hint value
 function level(title, text, value, icon) {
     var muted = text === "mudo"
@@ -122,4 +130,4 @@ function level(title, text, value, icon) {
 }
 
 if (typeof module !== "undefined")
-    module.exports = { timeout, plain, appName, glyph, buttons, add, visible, ago, move, refocus, level }
+    module.exports = { timeout, plain, appName, glyph, buttons, add, visible, ago, move, refocus, hint, level }

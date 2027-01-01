@@ -89,7 +89,8 @@ PanelWindow {
             density: bar.density
             code: Notifications.dnd ? 0xF009B : 0xF009A
             iconColor: Notifications.dnd ? Theme.textSecondary : Theme.textPrimary
-            onClicked: button => { if (button === Qt.RightButton) Notifications.toggleDnd() }
+            onClicked: button => button === Qt.RightButton ? Notifications.toggleDnd()
+                : Panels.toggle(bar.output, "notifications")
 
             // aviso ainda não visto
             Rectangle {

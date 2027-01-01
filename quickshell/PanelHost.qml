@@ -89,8 +89,22 @@ Scope {
                         topMargin: overlay.density.barHeight + Theme.edge
                         rightMargin: Theme.edge
                     }
-                    sourceComponent: ControlContent {
+                    sourceComponent: Panels.panel === "notifications" ? center : control
+                }
+
+                Component {
+                    id: control
+
+                    ControlContent {
                         density: overlay.density
+                    }
+                }
+                Component {
+                    id: center
+
+                    NotificationCenter {
+                        density: overlay.density
+                        maxHeight: overlay.modelData.height - overlay.density.barHeight - 2 * Theme.edge
                     }
                 }
             }

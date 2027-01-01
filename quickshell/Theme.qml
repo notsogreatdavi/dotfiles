@@ -28,6 +28,7 @@ Singleton {
     readonly property int spacingMicro: 4
     readonly property int spacingBase: 8
     readonly property int spacingMd: 16
+    readonly property int spacingLg: 32
     // distância das bordas da tela, usada pela barra e pelos painéis
     readonly property int edge: spacingBase + spacingMicro
 

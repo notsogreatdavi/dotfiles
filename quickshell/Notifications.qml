@@ -20,6 +20,8 @@ Singleton {
     // o mouse sobre os avisos pausa o tempo deles
     property bool hovered: false
     property var osd: null
+    // o atalho das ações pede o foco no primeiro aviso com botão
+    property bool wantsAction: false
     property real now: Date.now()
     // chave própria: o id do D-Bus recomeça do 1 a cada subida do shell
     property real serial: Date.now()
@@ -28,6 +30,8 @@ Singleton {
     readonly property var toasts: locked || Panels.shown ? [] : Logic.visible(entries, dnd)
     readonly property bool unseen: entries.some(entry => !entry.seen)
     readonly property bool pending: entries.some(entry => entry.toast)
+    // a central está aberta
+    readonly property bool reading: Panels.shown && Panels.panel === "notifications"
 
     function find(key) {
         return entries.find(entry => entry.key === key) ?? null
@@ -124,7 +128,6 @@ Singleton {
     function flush() {
         const arrived = queued
         queued = []
-        const reading = Panels.shown && Panels.panel === "notifications"
         arrived.forEach(entry => {
             const result = Logic.add(entries, reading ? Object.assign(entry, { seen: true, toast: false }) : entry)
             entries = result.list
@@ -190,6 +193,7 @@ Singleton {
         }
     }
 
+    onReadingChanged: if (reading) read()
     onEntriesChanged: Qt.callLater(save)
     onDndChanged: Qt.callLater(save)
     Component.onCompleted: restore()
@@ -265,6 +269,15 @@ Singleton {
 
         function dismiss(): void {
             root.dismissNewest()
+        }
+
+        function toggle(): void {
+            Panels.toggle("", "notifications")
+        }
+
+        function actions(): void {
+            root.wantsAction = true
+            if (!root.reading) Panels.toggle("", "notifications")
         }
 
         function dnd(): void {

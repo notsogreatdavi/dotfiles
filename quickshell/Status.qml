@@ -15,7 +15,7 @@ Row {
 
     function click(button, menu) {
         if (button === Qt.RightButton) Panels.menu(menu)
-        else Panels.toggle(root.output)
+        else Panels.toggle(root.output, "control")
     }
 
     PwObjectTracker {

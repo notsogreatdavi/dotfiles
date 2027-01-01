@@ -1,4 +1,4 @@
-// Estado do painel de controle: em que monitor está aberto, como abre e como fecha
+// Estado dos painéis: qual está aberto, em que monitor, como abre e como fecha
 pragma Singleton
 
 import QtQuick
@@ -12,6 +12,8 @@ Singleton {
 
     // monitor com o painel aberto; vazio quando fechado
     property string output: ""
+    // "control" ou "notifications"
+    property string panel: "control"
     readonly property bool shown: output !== ""
     // foco alheio só fecha depois que o painel recebeu o dele
     property bool armed: false
@@ -23,9 +25,12 @@ Singleton {
 
     signal keyPressed(int key, string text)
 
-    function toggle(name) {
-        if (shown) close(true)
-        else show(name)
+    // pedir o outro painel com um aberto só troca o conteúdo: a tela cheia guardada continua
+    function toggle(name, which) {
+        const same = which === panel
+        panel = which
+        if (!shown) show(name)
+        else if (same) close(true)
     }
 
     // name vazio: o monitor em foco
@@ -100,7 +105,7 @@ Singleton {
         target: "control"
 
         function toggle(): void {
-            root.toggle("")
+            root.toggle("", "control")
         }
     }
 }
