@@ -11,6 +11,12 @@ ShellRoot {
         Bar {}
     }
 
+    Variants {
+        model: I3State.screens
+
+        Wallclock {}
+    }
+
     PanelHost {}
 
     // religa a tela do notebook se o cabo sair com ela desligada, mesmo sem o painel ter aberto
