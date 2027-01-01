@@ -178,6 +178,10 @@ bindsym $mod+period  exec --no-startup-id $notifications actions
 
 bindsym $mod+i exec --no-startup-id qs -p ~/.config/quickshell ipc call control toggle
 
+# ─── Keybindings: Área de transferência ──────────────────────────────────────
+
+bindsym $mod+Shift+v exec --no-startup-id clipboard
+
 # ─── Keybindings: Display ────────────────────────────────────────────────────
 
 bindsym $mod+Shift+t exec --no-startup-id rotate-screen
@@ -236,3 +240,5 @@ exec_always   --no-startup-id feh --bg-scale ~/Pictures/wallpaper/theme-stratus.
 exec_always   --no-startup-id setxkbmap -layout us,br -variant intl, -option 'grp:alt_shift_toggle,caps:escape_shifted_capslock'
 exec_always   --no-startup-id bash ~/.config/quickshell/launch.sh
 exec_always   --no-startup-id picom --config ~/.config/picom/picom.conf
+# uma instância só: no restart do i3, a segunda sai na hora
+exec_always   --no-startup-id clipboard watch
