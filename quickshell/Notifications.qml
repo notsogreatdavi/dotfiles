@@ -200,7 +200,10 @@ Singleton {
     }
 
     onReadingChanged: if (reading) read()
-    onEntriesChanged: Qt.callLater(save)
+    onEntriesChanged: {
+        Qt.callLater(sweep)
+        Qt.callLater(save)
+    }
     onDndChanged: Qt.callLater(save)
     Component.onCompleted: restore()
 
@@ -251,8 +254,6 @@ Singleton {
             })
             if (!over.length) return
             root.change(entry => over.some(other => other.key === entry.key), { toast: false })
-            // o passageiro não fica na central
-            over.filter(entry => entry.transient).forEach(entry => root.dismiss(entry.key, true))
         }
     }
 
