@@ -20,7 +20,7 @@ window {
     width:            360px;
     location:         northeast;
     anchor:           northeast;
-    y-offset:         52px;
+    y-offset:         48px;
     x-offset:         -8px;
 }
 
