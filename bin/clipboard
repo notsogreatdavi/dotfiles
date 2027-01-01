@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""Histórico da área de transferência.
+
+`clipboard watch` guarda o que é copiado; `clipboard` abre a lista no rofi. O histórico fica em
+$XDG_RUNTIME_DIR, que é memória: some no fim da sessão. O conteúdo nunca vai para log.
+"""
+import fcntl
+import hashlib
+import json
+import os
+import re
+import struct
+import subprocess
+import sys
+import time
+from contextlib import contextmanager
+from html import escape
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+THEME = REPO / "polybar/scripts/rofi/clipboard.rasi"
+EMPTY_ART = REPO / "quickshell/assets/cloud-pixel.png"
+
+MAX_ITEMS = 50
+MAX_TEXT = 1 << 20
+MAX_IMAGE = 10 << 20
+MAX_TOTAL = 64 << 20
+# o Bitwarden limpa a área de transferência em no máximo 5 minutos
+CLEAR_WINDOW = 6 * 60
+SECRET = "x-kde-passwordManagerHint"
+# tipos que todo dono oferece e que não carregam conteúdo
+META_TARGETS = {"TARGETS", "TIMESTAMP", "MULTIPLE", "SAVE_TARGETS"}
+CLEARED = "cleared"
+
+PREVIEW = 44  # a coluna do tempo começa em 46ch no tema
+TEXT_SECONDARY = "#7A90A8"  # text.secondary
+GLYPHS = {"text": "\U000f09a8", "link": "\U000f0339", "color": "\U000f14fb"}
+HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+URL = re.compile(r"https?://\S+")
+
+# códigos de saída do rofi para -kb-custom-1 e -kb-custom-2
+DELETE = 10
+CLEAR = 11
+
+
+class History:
+    def __init__(self, directory):
+        self.directory = directory
+        self.index = directory / "history.json"
+
+    def items(self):
+        try:
+            return json.loads(self.index.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+
+    def image(self, item):
+        return self.directory / f"{item['id']}.png"
+
+    @contextmanager
+    def edit(self):
+        """trava o histórico para o watch e o menu não se atropelarem"""
+        with open(self.directory / "lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            items = self.items()
+            yield items
+            self._save(items)
+
+    def add(self, item, data=None):
+        with self.edit() as items:
+            if data is not None:
+                self.image(item).write_bytes(data)
+            items[:] = [item] + [i for i in items if i["id"] != item["id"]]
+            del items[MAX_ITEMS:]
+            while len(items) > 1 and sum(i["size"] for i in items) > MAX_TOTAL:
+                items.pop()
+
+    def remove(self, key):
+        with self.edit() as items:
+            items[:] = [i for i in items if i["id"] != key]
+
+    def clear(self):
+        with self.edit() as items:
+            items.clear()
+
+    def _save(self, items):
+        temp = self.index.with_suffix(".tmp")
+        # sem escapes, o arquivo fica do tamanho que MAX_TOTAL conta
+        temp.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+        temp.replace(self.index)
+        keep = {i["id"] for i in items}
+        for path in self.directory.glob("*.png"):
+            if path.stem not in keep:
+                path.unlink()
+
+
+def read_selection(target):
+    try:
+        done = subprocess.run(["xclip", "-selection", "clipboard", "-t", target, "-o"],
+                              capture_output=True, timeout=2)
+    except subprocess.TimeoutExpired:
+        return None
+    return None if done.returncode else done.stdout
+
+
+def offered(read):
+    return (read("TARGETS") or b"").decode(errors="replace").split()
+
+
+def digest(kind, data):
+    return hashlib.sha256(kind.encode() + data).hexdigest()[:32]
+
+
+def capture(read, now):
+    """O que está na área de transferência: (item, imagem), CLEARED ou None (não guardar)."""
+    targets = offered(read)
+    if not targets or SECRET in targets:
+        return None
+    if not set(targets) - META_TARGETS:
+        return CLEARED
+    if "UTF8_STRING" in targets:
+        kind, data = "text", read("UTF8_STRING")
+    elif "image/png" in targets:
+        kind, data = "image", read("image/png")
+    else:
+        return None
+    # o dono pode ter mudado entre a leitura dos tipos e a do conteúdo: sem a mesma
+    # resposta depois, não dá para garantir que não é uma senha
+    if data is None or set(offered(read)) != set(targets):
+        return None
+    return text_item(data, now) if kind == "text" else image_item(data, now)
+
+
+def text_item(data, now):
+    # só o vazio exato conta: uma linha em branco copiada no editor não é uma limpeza
+    if not data.strip(b"\0"):
+        return CLEARED
+    text = data.decode(errors="replace")
+    if len(data) > MAX_TEXT or not text.strip():
+        return None
+    item = {"id": digest("text", data), "kind": "text", "text": text, "size": len(data), "time": now}
+    return item, None
+
+
+def image_item(data, now):
+    if len(data) > MAX_IMAGE or len(data) < 24 or not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return None
+    width, height = struct.unpack(">II", data[16:24])
+    item = {"id": digest("image", data), "kind": "image", "width": width, "height": height,
+            "size": len(data), "time": now}
+    return item, data
+
+
+class Watcher:
+    def __init__(self, history, read=read_selection, clock=time.time):
+        self.history = history
+        self.read = read
+        self.clock = clock
+        self.current = None  # id do item que está na área de transferência agora
+
+    def changed(self):
+        now = self.clock()
+        result = capture(self.read, now)
+        current, self.current = self.current, None
+        if result == CLEARED:
+            self.forget(current, now)
+        elif result:
+            item, data = result
+            self.history.add(item, data)
+            self.current = item["id"]
+
+    def forget(self, key, now):
+        """senha que o app não marcou: ele a apaga da área de transferência logo depois"""
+        if any(i["id"] == key and now - i["time"] <= CLEAR_WINDOW for i in self.history.items()):
+            self.history.remove(key)
+
+
+def watch(history):
+    import gi
+
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, GLib, Gtk
+
+    lock = open(history.directory / "watch.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return  # já há um rodando
+
+    display = Gdk.Display.get_default()
+    if display is None or not display.supports_selection_notification():
+        sys.exit("clipboard: o servidor X não avisa mudanças na área de transferência")
+
+    watcher = Watcher(history)
+    # o evento não é inspecionado: se o dono já fechou, a leitura falha e nada é guardado
+    Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).connect("owner-change", lambda *_: watcher.changed())
+    GLib.MainLoop().run()
+
+
+def age(seconds):
+    if seconds < 60:
+        return "agora"
+    if seconds < 3600:
+        return f"{int(seconds // 60)} min"
+    if seconds < 86400:
+        return f"{int(seconds // 3600)} h"
+    return f"{int(seconds // 86400)} d"
+
+
+def preview(text):
+    line = " ".join(text.strip()[:400].split())
+    line = "".join(c for c in line if c.isprintable())
+    return line if len(line) <= PREVIEW else line[:PREVIEW - 1] + "…"
+
+
+def glyph(name, color=TEXT_SECONDARY):
+    return f'<span color="{color}">{GLYPHS[name]}</span>'
+
+
+def row(item, now, image):
+    if item["kind"] == "image":
+        label, icon = f"Imagem {item['width']}×{item['height']}", str(image)
+    else:
+        value = item["text"].strip()
+        label = preview(value)
+        if HEX_COLOR.fullmatch(value):
+            icon = glyph("color", value)
+        else:
+            icon = glyph("link" if URL.fullmatch(value) else "text")
+    when = f'<span color="{TEXT_SECONDARY}">{age(now - item["time"])}</span>'
+    return f"{escape(label, quote=False)}\t{when}\0icon\x1f{icon}\n"
+
+
+def ask(history, items, selected, query):
+    """abre o rofi e devolve (código de saída, índice escolhido, filtro digitado)"""
+    now = time.time()
+    args = ["rofi", "-dmenu", "-no-config", "-theme", str(THEME), "-i", "-no-custom",
+            "-markup-rows", "-format", "i:f", "-filter", query, "-selected-row", str(selected),
+            "-kb-remove-char-forward", "Delete",
+            "-kb-custom-1", "Control+d", "-kb-custom-2", "Control+D"]
+    rows = "".join(row(item, now, history.image(item)) for item in items)
+    if not items:
+        # sem nenhuma linha o rofi -dmenu sai na hora; o cloud mark vai em 2x (48px de origem)
+        args += ["-theme-str", "element-icon { size: 96px; } element selected { background-color: @al; }"]
+        rows = (f'<span color="{TEXT_SECONDARY}">Nada copiado ainda</span>'
+                f"\0icon\x1f{EMPTY_ART}\x1fnonselectable\x1ftrue\n")
+    done = subprocess.run(args, input=rows, capture_output=True, text=True)
+    index, _, query = done.stdout.rstrip("\n").partition(":")
+    return done.returncode, int(index) if index.isdigit() else -1, query
+
+
+def set_clipboard(data, *extra):
+    # o xclip continua rodando para servir o conteúdo: com canos abertos, quem chamou ficaria preso
+    subprocess.run(["xclip", "-selection", "clipboard", *extra], input=data, check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def confirmed():
+    return subprocess.run(["confirm", "Limpar o histórico?",
+                           "Os itens e a área de transferência são apagados.", "limpar"]).returncode == 0
+
+
+def menu(history):
+    selected, query = 0, ""
+    while True:
+        items = history.items()
+        code, index, query = ask(history, items, selected, query)
+        item = items[index] if 0 <= index < len(items) else None
+        if code == DELETE:
+            if item:
+                history.remove(item["id"])
+                selected = max(0, min(index, len(items) - 2))
+        elif code == CLEAR:
+            if items and confirmed():
+                history.clear()
+                set_clipboard(b"")
+                return
+        elif code == 0 and item:
+            if item["kind"] == "image":
+                try:
+                    data = history.image(item).read_bytes()
+                except FileNotFoundError:
+                    continue  # saiu do histórico com a lista aberta: mostra a lista atual
+                set_clipboard(data, "-t", "image/png")
+            else:
+                set_clipboard(item["text"].encode(), "-t", "UTF8_STRING")
+            return
+        else:
+            return
+
+
+def main():
+    os.umask(0o077)
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if not runtime:
+        sys.exit("clipboard: XDG_RUNTIME_DIR não definido")
+    directory = Path(runtime) / "stratus-clipboard"
+    directory.mkdir(mode=0o700, exist_ok=True)
+
+    command = sys.argv[1:]
+    if command == ["watch"]:
+        watch(History(directory))
+    elif not command:
+        menu(History(directory))
+    else:
+        sys.exit("uso: clipboard [watch]")
+
+
+if __name__ == "__main__":
+    main()
