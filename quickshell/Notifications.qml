@@ -121,7 +121,7 @@ Singleton {
     }
 
     function admit(entry) {
-        queued = queued.concat([entry])
+        queued = queued.filter(other => other.key !== entry.key).concat([entry])
         lockProbe.running = true
     }
 
@@ -149,11 +149,11 @@ Singleton {
         const key = ++serial
         live[key] = notification
 
-        // replaces_id muda o mesmo objeto, sem novo "onNotification"
+        // replaces_id muda o mesmo objeto, sem novo "onNotification". O antigo fica na lista até
+        // o novo entrar no lugar, para o aviso não piscar nem o foco da central mudar. Repetição
+        // sem nenhuma mudança não emite sinal e não volta à tela
         const update = () => {
-            if (live[key] !== notification) return
-            entries = entries.filter(entry => entry.key !== key)
-            admit(describe(notification, key))
+            if (live[key] === notification) admit(describe(notification, key))
         }
         const changed = () => Qt.callLater(update)
         notification.summaryChanged.connect(changed)

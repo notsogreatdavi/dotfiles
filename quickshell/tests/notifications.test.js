@@ -52,6 +52,13 @@ test("o mais novo entra no topo e quem tem a mesma etiqueta é substituído", ()
     assert.deepStrictEqual(keys(Logic.add(list, note(4, { stack: "now" })).list), [4, 2, 1])
 })
 
+test("o aviso atualizado troca o antigo pela chave, sem contar como descartado", () => {
+    const list = [note(2), note(1, { stack: "p" })]
+    const added = Logic.add(list, note(1, { stack: "p" }))
+    assert.deepStrictEqual(keys(added.list), [1, 2])
+    assert.deepStrictEqual(keys(added.dropped), [])
+})
+
 test("o histórico guarda 20 e devolve os que caíram", () => {
     const list = Array.from({ length: 20 }, (_, i) => note(20 - i))
     const added = Logic.add(list, note(21))

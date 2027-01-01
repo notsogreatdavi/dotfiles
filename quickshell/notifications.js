@@ -65,12 +65,14 @@ function buttons(actions) {
     return list
 }
 
-// o mais novo em cima; x-dunst-stack-tag substitui o anterior do mesmo app
+// o mais novo em cima. A mesma chave é o mesmo aviso atualizado; x-dunst-stack-tag substitui
+// outro aviso do mesmo app, que sai de "list" em "dropped"
 function add(list, entry) {
-    var dropped = list.filter(function (other) {
+    var others = list.filter(function (other) { return other.key !== entry.key })
+    var dropped = others.filter(function (other) {
         return entry.stack && other.stack === entry.stack && other.app === entry.app
     })
-    var kept = [entry].concat(list.filter(function (other) { return dropped.indexOf(other) < 0 }))
+    var kept = [entry].concat(others.filter(function (other) { return dropped.indexOf(other) < 0 }))
     return { list: kept.slice(0, HISTORY), dropped: dropped.concat(kept.slice(HISTORY)) }
 }
 
