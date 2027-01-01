@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 import Quickshell.I3
 import Quickshell.Io
+import "state.js" as State
 
 Singleton {
     id: root
@@ -27,9 +28,18 @@ Singleton {
         else show(name)
     }
 
+    // name vazio: o monitor em foco
     function show(name) {
-        const entry = I3State.outputs[name]
-        if (!entry || leave.running) return
+        if (probe.running || leave.running) return
+        pending = name
+        probe.running = true
+    }
+
+    function enter(outputs) {
+        const name = outputs[pending] ? pending
+            : Object.keys(outputs).find(other => outputs[other].focused) ?? I3State.primary
+        const entry = outputs[name]
+        if (!entry) return
         pending = name
         workspace = entry.visible
         restore = entry.fullscreen
@@ -63,6 +73,16 @@ Singleton {
         run(["bash", Quickshell.env("HOME") + "/.config/polybar/custom/scripts/rofi-" + name + "-menu.sh"])
     }
 
+    // o I3State pode estar um evento atrás (Esc seguido de Super+i) e esquecer a tela cheia
+    // que acabou de voltar: a abertura decide com a árvore de agora
+    Process {
+        id: probe
+        command: ["i3-msg", "-t", "get_tree"]
+        stdout: StdioCollector {
+            onStreamFinished: root.enter(State.derive(JSON.parse(text), I3State.primary))
+        }
+    }
+
     Process {
         id: leave
         onExited: root.output = root.pending
@@ -80,7 +100,7 @@ Singleton {
         target: "control"
 
         function toggle(): void {
-            root.toggle(I3State.focused)
+            root.toggle("")
         }
     }
 }

@@ -11,7 +11,6 @@ Singleton {
 
     property var outputs: ({})
     readonly property string primary: State.primaryOutput(Object.keys(outputs))
-    readonly property string focused: Object.keys(outputs).find(name => outputs[name].focused) ?? primary
     // uma barra e uma janela do painel por monitor do i3, não por tela do Qt
     readonly property var screens: Quickshell.screens.filter(screen => outputs[screen.name] !== undefined)
     // evento durante uma consulta: consulta de novo em vez de adiar (títulos mudam sem parar)
