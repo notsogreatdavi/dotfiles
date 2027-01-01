@@ -22,37 +22,37 @@ Scope {
         // O tamanho antes da posição: o resize do i3 mexe na posição
         command(name, "floating enable, border none, resize set " + screen.width + " px " + screen.height + " px, "
             + "move absolute position " + screen.x + " px " + screen.y + " px")
-        command(Control.output, "focus")
+        command(Panels.output, "focus")
     }
 
     // um app em tela cheia em outro monitor fica acima da janela e pega o foco no hover
     function coversAnother(id) {
         return Object.keys(I3State.outputs).some(name =>
-            name !== Control.output && I3State.outputs[name].fullscreen?.id === id)
+            name !== Panels.output && I3State.outputs[name].fullscreen?.id === id)
     }
 
     I3IpcListener {
         subscriptions: ["window"]
         onIpcEvent: event => {
-            if (!Control.shown) return
+            if (!Panels.shown) return
             const data = JSON.parse(event.data)
             const name = data.container.name ?? ""
             const own = name.startsWith(root.prefix)
 
             if (own && data.change === "new") root.place(name.slice(root.prefix.length))
-            else if (own && data.change === "focus" && name === root.prefix + Control.output) Control.armed = true
-            else if (!own && data.change === "focus" && Control.armed && !root.coversAnother(data.container.id))
-                Control.close(false)
+            else if (own && data.change === "focus" && name === root.prefix + Panels.output) Panels.armed = true
+            else if (!own && data.change === "focus" && Panels.armed && !root.coversAnother(data.container.id))
+                Panels.close(false)
         }
     }
 
     Variants {
-        model: Control.shown ? I3State.screens : []
+        model: Panels.shown ? I3State.screens : []
 
         FloatingWindow {
             id: overlay
             required property var modelData
-            readonly property bool target: modelData.name === Control.output
+            readonly property bool target: modelData.name === Panels.output
             readonly property var density: Theme.density(modelData.name.startsWith("eDP"))
 
             screen: modelData
@@ -62,7 +62,7 @@ Scope {
             color: "transparent"
 
             // fechada pelo i3 ($mod+Shift+q)
-            onClosed: Control.close(true)
+            onClosed: Panels.close(true)
 
             Item {
                 anchors.fill: parent
@@ -72,13 +72,13 @@ Scope {
                     event.accepted = true
                     // segurar só repete a navegação: um Enter segurado ligaria e desligaria em série
                     if (event.isAutoRepeat && !"hjkl".includes(event.text)) return
-                    Control.keyPressed(event.key, event.text)
+                    Panels.keyPressed(event.key, event.text)
                 }
 
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                    onClicked: Control.close(true)
+                    onClicked: Panels.close(true)
                 }
 
                 Loader {

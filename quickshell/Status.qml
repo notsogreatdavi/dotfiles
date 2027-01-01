@@ -14,8 +14,8 @@ Row {
     spacing: Theme.spacingMd
 
     function click(button, menu) {
-        if (button === Qt.RightButton) Control.menu(menu)
-        else Control.toggle(root.output)
+        if (button === Qt.RightButton) Panels.menu(menu)
+        else Panels.toggle(root.output)
     }
 
     PwObjectTracker {

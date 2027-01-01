@@ -11,7 +11,7 @@ ShellRoot {
         Bar {}
     }
 
-    ControlPanel {}
+    PanelHost {}
 
     // religa a tela do notebook se o cabo sair com ela desligada, mesmo sem o painel ter aberto
     Component.onCompleted: Displays.refresh()
