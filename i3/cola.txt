@@ -17,6 +17,9 @@ i3    Super+Shift+q            fechar a janela
 i3    Super+Shift+x            bloquear a tela
 i3    Super+m                  menus (volume, bluetooth, wifi...)
 i3    Super+i                  painel de controle (hjkl, Enter, o, Esc)
+i3    Super+Shift+n            central de notificações (jk, d, Enter, Esc)
+i3    Super+n                  dispensar o aviso mais novo
+i3    Super+.                  ações de um aviso
 i3    Super+Shift+s            captura de tela
 zsh   Esc ou Caps              modo normal (i volta a escrever)
 zsh   k / j                    histórico, no modo normal
