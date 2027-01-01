@@ -33,10 +33,11 @@ copy_to_clipboard() {
     xclip -selection clipboard -t image/png -i "$OUT_FILE"
 }
 
-# O dunstify espera a escolha, por isso roda em segundo plano
+# O dunstify espera a escolha, por isso roda em segundo plano. O limite evita que ele fique
+# preso quando o aviso nunca é fechado ou o shell reinicia
 notify_saved() {
     local shown="${OUT_FILE/#$HOME/\~}" action
-    action=$(dunstify -i "$HOME/.config/dunst/icons/stratus-screenshot.svg" \
+    action=$(timeout 1h dunstify -i "$HOME/.config/dunst/icons/stratus-screenshot.svg" \
         -A "open,abrir" -A "copy,copiar caminho" \
         "Captura salva" "$shown")
     case "$action" in
