@@ -156,10 +156,10 @@ Singleton {
             if (live[key] === notification) admit(describe(notification, key))
         }
         const changed = () => Qt.callLater(update)
-        notification.summaryChanged.connect(changed)
-        notification.bodyChanged.connect(changed)
-        notification.actionsChanged.connect(changed)
-        notification.urgencyChanged.connect(changed)
+        for (const signal of [notification.summaryChanged, notification.bodyChanged, notification.actionsChanged,
+                notification.urgencyChanged, notification.appIconChanged, notification.imageChanged,
+                notification.hintsChanged, notification.expireTimeoutChanged])
+            signal.connect(changed)
 
         // fechado pelo próprio app: o aviso não vale mais
         notification.closed.connect(reason => {
