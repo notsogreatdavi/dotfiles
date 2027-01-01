@@ -7,6 +7,7 @@
   bga: #131B28FF;       /* dark.surface */
   se:  #1B2637FF;       /* dark.elevated: seleção */
   bd:  #293849FF;       /* dark.border */
+  bdf: #4A5A70FF;       /* dark.border.float */
   fg:  #C8D4E3FF;       /* text.primary */
   fga: #7A90A8FF;       /* text.secondary */
   mu:  #4A5A70FF;       /* text.muted */
