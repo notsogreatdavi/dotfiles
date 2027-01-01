@@ -23,6 +23,8 @@ Singleton {
     readonly property int spacingMicro: 4
     readonly property int spacingBase: 8
     readonly property int spacingMd: 16
+    // distância das bordas da tela
+    readonly property int edge: spacingBase + spacingMicro
 
     readonly property string fontSans: "Geist"
     readonly property string fontMono: "VictorMono Nerd Font"

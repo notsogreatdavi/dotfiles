@@ -11,7 +11,6 @@ PanelWindow {
     readonly property string output: modelData.name
     // density.internal na tela do notebook
     readonly property var density: Theme.density(output.startsWith("eDP"))
-    readonly property int edge: Theme.spacingBase + Theme.spacingMicro
 
     screen: modelData
     anchors { top: true; left: true; right: true }
@@ -33,7 +32,7 @@ PanelWindow {
 
     Row {
         id: left
-        x: bar.edge
+        x: Theme.edge
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.spacingBase
 
@@ -58,7 +57,7 @@ PanelWindow {
     Text {
         anchors.centerIn: parent
         // centralizado no monitor, sem invadir o lado mais largo
-        width: Math.max(0, Math.min(640, bar.width - 2 * (Math.max(left.width, right.width) + bar.edge + Theme.spacingMd)))
+        width: Math.max(0, Math.min(640, bar.width - 2 * (Math.max(left.width, right.width) + Theme.edge + Theme.spacingMd)))
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         textFormat: Text.PlainText
@@ -70,7 +69,7 @@ PanelWindow {
 
     Row {
         id: right
-        anchors { right: parent.right; rightMargin: bar.edge; verticalCenter: parent.verticalCenter }
+        anchors { right: parent.right; rightMargin: Theme.edge; verticalCenter: parent.verticalCenter }
         spacing: Theme.spacingMd
 
         Status {

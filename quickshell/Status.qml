@@ -5,6 +5,7 @@ import Quickshell.Bluetooth
 import Quickshell.Networking
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import "panel.js" as Logic
 
 Row {
     id: root
@@ -30,12 +31,7 @@ Row {
         value: muted ? "mudo" : percent + "%"
         valueColor: iconColor
         onClicked: button => { if (button === Qt.RightButton) root.menu("mixer") }
-        onScrolled: direction => {
-            if (!audio) return
-            // o scroll não passa de 100% nem derruba um volume já acima disso
-            const ceiling = Math.max(1, audio.volume)
-            audio.volume = Math.max(0, Math.min(ceiling, audio.volume + direction * 0.05))
-        }
+        onScrolled: direction => { if (audio) audio.volume = Logic.volumeStep(audio.volume, direction) }
     }
 
     Indicator {
@@ -69,11 +65,10 @@ Row {
         readonly property int percent: Math.round(battery.percentage * 100)
         readonly property bool charging: battery.state === UPowerDeviceState.Charging
             || battery.state === UPowerDeviceState.FullyCharged
-        readonly property int step: Math.floor(percent / 10)
 
         visible: battery.isPresent
         density: root.density
-        code: charging ? 0xF0084 : step >= 10 ? 0xF0079 : step < 1 ? 0xF008E : 0xF0079 + step
+        code: Logic.batteryIcon(percent, charging)
         // sobre a barra translúcida a cor de estado fica só no ícone
         iconColor: charging ? Theme.statusSuccess
             : percent <= 10 ? Theme.statusError
