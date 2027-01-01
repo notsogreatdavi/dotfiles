@@ -43,6 +43,8 @@ client.background       $bg
 
 for_window [class="^."]       border pixel 2
 for_window [class="^Polybar"] floating enable
+# janelas transparentes do painel de controle (Quickshell), uma por monitor
+for_window [title="^stratus-panel "] floating enable, border none
 
 gaps inner 8
 gaps outer 4
@@ -169,6 +171,10 @@ bindsym $mod+Ctrl+Shift+s exec --no-startup-id screenshot screen
 bindsym $mod+n       exec --no-startup-id dunstctl close
 bindsym $mod+Shift+n exec --no-startup-id dunstctl history-pop
 bindsym $mod+period  exec --no-startup-id dunstctl context
+
+# ─── Keybindings: Painel de controle ─────────────────────────────────────────
+
+bindsym $mod+i exec --no-startup-id qs -p ~/.config/quickshell ipc call control toggle
 
 # ─── Keybindings: Display ────────────────────────────────────────────────────
 
