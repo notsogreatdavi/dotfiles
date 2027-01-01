@@ -12,6 +12,8 @@ Singleton {
     property var outputs: []
     readonly property string mode: Monitors.current(outputs)
     property bool stale: false
+    // tentativas seguidas de religar a tela: sem limite, um xrandr que falha rodaria em laço
+    property int rescues: 0
 
     function available(layout) {
         return Monitors.layout(outputs, layout) !== null
@@ -23,9 +25,10 @@ Singleton {
     }
 
     function run(args) {
-        if (change.running) return
+        if (change.running) return false
         change.command = ["xrandr"].concat(args)
         change.running = true
+        return true
     }
 
     function refresh() {
@@ -43,7 +46,8 @@ Singleton {
             onStreamFinished: {
                 root.outputs = Monitors.parse(text)
                 const args = Monitors.rescue(root.outputs)
-                if (args) root.run(args)
+                if (!args) root.rescues = 0
+                else if (root.rescues < 3 && root.run(args)) root.rescues++
             }
         }
         onExited: {
@@ -58,8 +62,15 @@ Singleton {
         onExited: {
             // o papel de parede não acompanha a mudança de tamanho sozinho
             Quickshell.execDetached(["sh", "-c", 'test -f "$HOME/.fehbg" && sh "$HOME/.fehbg"'])
-            root.refresh()
+            settle.restart()
         }
+    }
+
+    // o servidor leva um instante para refletir o layout novo
+    Timer {
+        id: settle
+        interval: 1000
+        onTriggered: root.refresh()
     }
 
     I3IpcListener {
