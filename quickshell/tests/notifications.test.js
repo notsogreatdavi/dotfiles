@@ -98,3 +98,9 @@ test("foco que sumiu vai para quem ficou no lugar", () => {
     assert.deepStrictEqual(Logic.refocus(items, { id: 7, button: 1 }, 9), { id: 8, button: -1 })
     assert.deepStrictEqual(Logic.refocus(items, { id: 9, button: 1 }, 0), { id: 9, button: 1 })
 })
+
+test("o volume e o brilho saem da notificação do bin/osd", () => {
+    assert.deepStrictEqual(Logic.level("Volume", "60%", 60, ""), { code: 0xF057E, filled: 12, label: "60%" })
+    assert.deepStrictEqual(Logic.level("Volume", "mudo", 60, ""), { code: 0xF0581, filled: 0, label: "mudo" })
+    assert.deepStrictEqual(Logic.level("Brilho", "80%", 80, ""), { code: 0xF00DF, filled: 16, label: "80%" })
+})

@@ -1,4 +1,4 @@
-// Regras dos avisos e da central.
+// Regras dos avisos, da central e do OSD.
 // Carregado pelo QML e pelo node (tests/notifications.test.js): sem dependências de nenhum dos dois.
 
 var LOW = 0
@@ -110,5 +110,16 @@ function refocus(items, focus, position) {
     return item ? { id: item.id, button: -1 } : { id: "", button: -1 }
 }
 
+// notificação do bin/osd: título "Volume" ou "Brilho", corpo "60%" ou "mudo", hint value
+function level(title, text, value, icon) {
+    var muted = text === "mudo"
+    var brightness = title === "Brilho" || glyph(icon) === GLYPHS.brightness
+    return {
+        code: brightness ? GLYPHS.brightness : muted ? GLYPHS["volume-mute"] : GLYPHS.volume,
+        filled: muted ? 0 : Math.max(0, Math.min(20, Math.round(value / 5))),
+        label: text
+    }
+}
+
 if (typeof module !== "undefined")
-    module.exports = { timeout, plain, appName, glyph, buttons, add, visible, ago, move, refocus }
+    module.exports = { timeout, plain, appName, glyph, buttons, add, visible, ago, move, refocus, level }

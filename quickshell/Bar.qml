@@ -34,6 +34,10 @@ PanelWindow {
         host: bar
     }
 
+    Osd {
+        host: bar
+    }
+
     Row {
         id: left
         x: Theme.edge

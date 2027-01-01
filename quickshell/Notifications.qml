@@ -1,4 +1,4 @@
-// Servidor de avisos: guarda o histórico, decide o que vai para a tela
+// Servidor de avisos: guarda o histórico, decide o que vai para a tela e alimenta o OSD
 pragma Singleton
 
 import QtQuick
@@ -19,6 +19,7 @@ Singleton {
     property bool locked: false
     // o mouse sobre os avisos pausa o tempo deles
     property bool hovered: false
+    property var osd: null
     property real now: Date.now()
     // chave própria: o id do D-Bus recomeça do 1 a cada subida do shell
     property real serial: Date.now()
@@ -133,6 +134,14 @@ Singleton {
     }
 
     function receive(notification) {
+        // bin/osd: só o retorno na tela. Sem "tracked", o aviso já se encerra
+        if (notification.appName === "osd") {
+            osd = Logic.level(notification.summary, notification.body,
+                notification.hints["value"] ?? 0, notification.image || notification.appIcon)
+            osdTimer.restart()
+            return
+        }
+
         notification.tracked = true
         const key = ++serial
         live[key] = notification
@@ -215,7 +224,7 @@ Singleton {
 
     Timer {
         interval: 1000
-        running: root.pending
+        running: root.pending || root.locked
         repeat: true
         onTriggered: lockProbe.running = true
     }
@@ -244,6 +253,12 @@ Singleton {
         onTriggered: root.now = Date.now()
     }
 
+    Timer {
+        id: osdTimer
+        interval: 2000
+        onTriggered: root.osd = null
+    }
+
     // qs -p ~/.config/quickshell ipc call notifications <função>
     IpcHandler {
         target: "notifications"
@@ -262,7 +277,8 @@ Singleton {
                 locked: root.locked,
                 unseen: root.unseen,
                 entries: root.entries.map(entry => entry.title),
-                toasts: root.toasts.map(entry => entry.title)
+                toasts: root.toasts.map(entry => entry.title),
+                osd: root.osd
             })
         }
     }

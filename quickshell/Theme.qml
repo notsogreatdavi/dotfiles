@@ -40,8 +40,10 @@ Singleton {
     function density(internal) {
         return internal
             ? { barHeight: 40, textSmall: 14, text: 16, textTitle: 20, icon: 20, control: 40,
-                panelWidth: 480, panelHeader: 56, cloud: 32, chipWidth: 40, chipHeight: 32 }
+                panelWidth: 480, panelHeader: 56, cloud: 32, chipWidth: 40, chipHeight: 32,
+                osdWidth: 416, osdHeight: 64, osdBlock: 10, osdIcon: 32 }
             : { barHeight: 32, textSmall: 12, text: 14, textTitle: 16, icon: 16, control: 32,
-                panelWidth: 400, panelHeader: 48, cloud: 24, chipWidth: 32, chipHeight: 24 }
+                panelWidth: 400, panelHeader: 48, cloud: 24, chipWidth: 32, chipHeight: 24,
+                osdWidth: 360, osdHeight: 56, osdBlock: 8, osdIcon: 24 }
     }
 }
