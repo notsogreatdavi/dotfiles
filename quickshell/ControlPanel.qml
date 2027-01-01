@@ -70,6 +70,8 @@ Scope {
                 // o teclado pode estar na janela de outro monitor: vale para o painel do mesmo jeito
                 Keys.onPressed: event => {
                     event.accepted = true
+                    // segurar só repete a navegação: um Enter segurado ligaria e desligaria em série
+                    if (event.isAutoRepeat && !"hjkl".includes(event.text)) return
                     Control.keyPressed(event.key, event.text)
                 }
 
