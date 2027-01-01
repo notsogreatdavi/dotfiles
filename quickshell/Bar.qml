@@ -74,6 +74,7 @@ PanelWindow {
 
         Status {
             density: bar.density
+            output: bar.output
         }
         Divider {}
         Indicator {

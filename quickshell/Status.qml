@@ -1,4 +1,4 @@
-// Volume, bluetooth, wi-fi e bateria. Os menus são os mesmos rofi da polybar
+// Volume, bluetooth, wi-fi e bateria: clique abre o painel de controle, botão direito o menu
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
@@ -10,10 +10,12 @@ import "panel.js" as Logic
 Row {
     id: root
     required property var density
+    required property string output
     spacing: Theme.spacingMd
 
-    function menu(name) {
-        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/polybar/custom/scripts/rofi-" + name + "-menu.sh"])
+    function click(button, menu) {
+        if (button === Qt.RightButton) Control.menu(menu)
+        else Control.toggle(root.output)
     }
 
     PwObjectTracker {
@@ -30,7 +32,7 @@ Row {
         iconColor: muted ? Theme.textSecondary : Theme.textPrimary
         value: muted ? "mudo" : percent + "%"
         valueColor: iconColor
-        onClicked: button => { if (button === Qt.RightButton) root.menu("mixer") }
+        onClicked: button => root.click(button, "mixer")
         onScrolled: direction => { if (audio) audio.volume = Logic.volumeStep(audio.volume, direction) }
     }
 
@@ -41,7 +43,7 @@ Row {
         density: root.density
         code: !on ? 0xF00B2 : linked ? 0xF00B1 : 0xF00AF
         iconColor: on ? Theme.textPrimary : Theme.textSecondary
-        onClicked: button => { if (button === Qt.RightButton) root.menu("bluetooth") }
+        onClicked: button => root.click(button, "bluetooth")
     }
 
     Indicator {
@@ -57,7 +59,7 @@ Row {
             : signal >= 0.3 ? 0xF0922
             : 0xF091F
         iconColor: network ? Theme.textPrimary : Theme.textSecondary
-        onClicked: button => { if (button === Qt.RightButton) root.menu("wifi") }
+        onClicked: button => root.click(button, "wifi")
     }
 
     Indicator {
@@ -75,6 +77,6 @@ Row {
             : percent <= 30 ? Theme.statusWarning
             : Theme.textPrimary
         value: percent + "%"
-        onClicked: button => { if (button === Qt.RightButton) root.menu("battery") }
+        onClicked: button => root.click(button, "battery")
     }
 }

@@ -58,6 +58,40 @@ test("título segue o foco em containers aninhados e janelas flutuantes", () => 
     assert.strictEqual(derive(tree(output("eDP-1", [workspace])), "eDP-1")["eDP-1"].title, "flutuante")
 })
 
+test("a sobreposição do painel não conta como janela nem dá título", () => {
+    const overlay = () => node({ type: "floating_con", name: null }, [win("stratus-panel eDP-1", { focused: true })])
+    const empty = derive(tree(output("eDP-1", [ws(1, [], {}, [overlay()]), ws(2, [win("b")])])), "eDP-1")
+    assert.strictEqual(empty["eDP-1"].title, "")
+    assert.deepStrictEqual(states(empty["eDP-1"]).slice(0, 2), ["1:ativo", "2:ocupado"])
+
+    const above = ws(1, [win("editor")], {}, [overlay()])
+    above.focus.reverse()
+    assert.strictEqual(derive(tree(output("eDP-1", [above])), "eDP-1")["eDP-1"].title, "editor")
+
+    const behind = derive(tree(output("eDP-1", [ws(1, [win("a")]), ws(2, [], {}, [overlay()])])), "eDP-1")
+    assert.deepStrictEqual(states(behind["eDP-1"]).slice(0, 2), ["1:visivel", "2:ativo"])
+})
+
+test("tela cheia do workspace visível, sem contar o próprio workspace", () => {
+    const video = win("vídeo", { fullscreen_mode: 1 })
+    const split = node({ type: "con", name: "split" }, [win("a"), video])
+    const result = derive(tree(
+        output("eDP-1", [ws(1, [split], { fullscreen_mode: 1 })]),
+        output("HDMI-1", [ws(2, [win("b")], { fullscreen_mode: 1 }), ws(3, [win("c", { fullscreen_mode: 1 })])]),
+    ), "HDMI-1")
+
+    assert.deepStrictEqual(result["eDP-1"].fullscreen, { id: video.id, global: false })
+    assert.strictEqual(result["eDP-1"].visible, "1")
+    assert.strictEqual(result["HDMI-1"].fullscreen, null)
+})
+
+test("tela cheia global vale para todos os monitores", () => {
+    const game = win("jogo", { fullscreen_mode: 2 })
+    const result = derive(tree(output("eDP-1", [ws(1, [game])]), output("HDMI-1", [ws(2, [win("b")])])), "HDMI-1")
+
+    assert.deepStrictEqual(result["HDMI-1"].fullscreen, { id: game.id, global: true })
+})
+
 test("monitores e foco vêm do i3", () => {
     const outputs = tree(output("eDP-1", [ws(1, [win("a")])]), output("HDMI-1", [ws(2, [win("b", { focused: true })])]))
     assert.deepStrictEqual(outputNames(outputs), ["eDP-1", "HDMI-1"])
