@@ -12,7 +12,7 @@
     width = 360
     height = (0, 200)
     origin = top-right
-    # 24 da borda; 60 = polybar (8 + 36) + spacing.md
+    # 24 da borda; 60 deixa o aviso abaixo da barra (32 ou 40px)
     offset = (24, 60)
 
     corner_radius = 5
