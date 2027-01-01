@@ -6,7 +6,7 @@ import Quickshell
 
 ShellRoot {
     Variants {
-        model: Quickshell.screens
+        model: I3State.screens
 
         Bar {}
     }

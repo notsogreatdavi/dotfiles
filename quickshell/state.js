@@ -25,6 +25,11 @@ function workspaceState(workspace, visible) {
     return children(workspace).length > 0 ? "ocupado" : "vazio"
 }
 
+// monitores que o i3 usa: em espelho ele descarta o clone, que o Qt continua listando
+function outputNames(tree) {
+    return tree.nodes.map(function (output) { return output.name }).filter(function (name) { return name !== "__i3" })
+}
+
 // Os vazios não têm dono no i3: ficam no mesmo monitor que a polybar escolhia
 function primaryOutput(names) {
     return names.find(function (name) { return name.indexOf("HDMI") === 0 })
@@ -43,7 +48,7 @@ function derive(tree, primary) {
 
     tree.nodes.filter(function (output) { return output.name !== "__i3" }).forEach(function (output) {
         var content = output.nodes.find(function (node) { return node.type === "con" && node.name === "content" })
-        var entry = { workspaces: [], title: "" }
+        var entry = { workspaces: [], title: "", focused: hasFocus(output) }
 
         content.nodes.forEach(function (workspace) {
             var visible = workspace.id === content.focus[0]
@@ -74,4 +79,4 @@ function switchCommand(output, workspace) {
     return "focus output " + output + "; workspace --no-auto-back-and-forth " + target
 }
 
-if (typeof module !== "undefined") module.exports = { derive, primaryOutput, switchCommand }
+if (typeof module !== "undefined") module.exports = { derive, outputNames, primaryOutput, switchCommand }

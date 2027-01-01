@@ -1,7 +1,7 @@
 // Uso: node --test quickshell/tests/
 const test = require("node:test")
 const assert = require("node:assert")
-const { derive, primaryOutput, switchCommand } = require("../state.js")
+const { derive, outputNames, primaryOutput, switchCommand } = require("../state.js")
 
 let nextId = 1
 const node = (props, nodes = [], floating = []) => ({
@@ -56,6 +56,14 @@ test("título segue o foco em containers aninhados e janelas flutuantes", () => 
     const workspace = ws(1, [win("atrás")], {}, [floating])
     workspace.focus.reverse()
     assert.strictEqual(derive(tree(output("eDP-1", [workspace])), "eDP-1")["eDP-1"].title, "flutuante")
+})
+
+test("monitores e foco vêm do i3", () => {
+    const outputs = tree(output("eDP-1", [ws(1, [win("a")])]), output("HDMI-1", [ws(2, [win("b", { focused: true })])]))
+    assert.deepStrictEqual(outputNames(outputs), ["eDP-1", "HDMI-1"])
+    const result = derive(outputs, "HDMI-1")
+    assert.strictEqual(result["eDP-1"].focused, false)
+    assert.strictEqual(result["HDMI-1"].focused, true)
 })
 
 test("principal: HDMI se ligado, senão a tela interna", () => {

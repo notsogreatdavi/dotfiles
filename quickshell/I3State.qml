@@ -10,7 +10,10 @@ Singleton {
     id: root
 
     property var outputs: ({})
-    readonly property string primary: State.primaryOutput(Quickshell.screens.map(screen => screen.name))
+    readonly property string primary: State.primaryOutput(Object.keys(outputs))
+    readonly property string focused: Object.keys(outputs).find(name => outputs[name].focused) ?? primary
+    // uma barra e uma janela do painel por monitor do i3, não por tela do Qt
+    readonly property var screens: Quickshell.screens.filter(screen => outputs[screen.name] !== undefined)
     // evento durante uma consulta: consulta de novo em vez de adiar (títulos mudam sem parar)
     property bool stale: false
 
@@ -23,14 +26,20 @@ Singleton {
         I3.dispatch(State.switchCommand(output, workspace))
     }
 
-    onPrimaryChanged: refresh()
+    Connections {
+        target: Quickshell
+        function onScreensChanged() { root.refresh() }
+    }
 
     Process {
         id: query
         command: ["i3-msg", "-t", "get_tree"]
         running: true
         stdout: StdioCollector {
-            onStreamFinished: root.outputs = State.derive(JSON.parse(text), root.primary)
+            onStreamFinished: {
+                const tree = JSON.parse(text)
+                root.outputs = State.derive(tree, State.primaryOutput(State.outputNames(tree)))
+            }
         }
         onExited: {
             if (!root.stale) return
