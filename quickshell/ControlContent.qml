@@ -32,6 +32,7 @@ Item {
         if (!adapter) list.push("bluetooth")
         if (!source?.audio) list.push("mic")
         if (!sink?.audio) list.push("volume", "output")
+        if (!NightLight.available) list.push("night")
         if (!Brightness.available || Displays.mode === "external") list.push("brightness")
         for (const layout of Object.keys(Displays.labels))
             if (!Displays.available(layout)) list.push(layout)
@@ -59,6 +60,7 @@ Item {
         case "bluetooth": adapter.enabled = !adapter.enabled; break
         case "dnd": Notifications.toggleDnd(); break
         case "mic": source.audio.muted = !source.audio.muted; break
+        case "night": NightLight.toggle(); break
         case "volume": sink.audio.muted = !sink.audio.muted; break
         case "brightness": break
         case "output": open(id); break
@@ -100,7 +102,10 @@ Item {
     implicitWidth: frame.implicitWidth
     implicitHeight: frame.implicitHeight
 
-    Component.onCompleted: Displays.refresh()
+    Component.onCompleted: {
+        Displays.refresh()
+        NightLight.refresh()
+    }
 
     Connections {
         target: Panels
@@ -126,57 +131,73 @@ Item {
         density: root.density
         title: "Controle"
 
-        Grid {
-            columns: 2
+        Column {
             spacing: Theme.spacingBase
-            readonly property real cell: (frame.inner - spacing) / 2
+
+            Grid {
+                columns: 2
+                spacing: Theme.spacingBase
+                readonly property real cell: (frame.inner - spacing) / 2
+
+                Tile {
+                    width: parent.cell
+                    density: root.density
+                    enabled: root.usable("wifi")
+                    focused: root.current === "wifi"
+                    on: Networking.wifiEnabled && root.wifi !== null
+                    code: on ? 0xF05A9 : 0xF05AA
+                    title: "Wi-Fi"
+                    sub: !root.wifi ? "sem placa" : !on ? "desligado" : root.network?.name ?? "sem rede"
+                    more: true
+                    onTriggered: root.activate("wifi")
+                    onOpened: root.open("wifi")
+                }
+                Tile {
+                    width: parent.cell
+                    density: root.density
+                    enabled: root.usable("bluetooth")
+                    focused: root.current === "bluetooth"
+                    on: root.adapter?.enabled ?? false
+                    code: !on ? 0xF00B2 : root.linked ? 0xF00B1 : 0xF00AF
+                    title: "Bluetooth"
+                    sub: !root.adapter ? "sem adaptador" : !on ? "desligado" : root.linked?.name ?? "ligado"
+                    more: true
+                    onTriggered: root.activate("bluetooth")
+                    onOpened: root.open("bluetooth")
+                }
+                Tile {
+                    width: parent.cell
+                    density: root.density
+                    focused: root.current === "dnd"
+                    on: Notifications.dnd
+                    code: on ? 0xF009B : 0xF009A
+                    title: "Não perturbe"
+                    sub: on ? "ligado" : "desligado"
+                    onTriggered: root.activate("dnd")
+                }
+                Tile {
+                    width: parent.cell
+                    density: root.density
+                    enabled: root.usable("mic")
+                    focused: root.current === "mic"
+                    on: enabled && !(root.source?.audio?.muted ?? true)
+                    code: on ? 0xF036C : 0xF036D
+                    title: "Microfone"
+                    sub: !enabled ? "sem microfone" : on ? "ligado" : "mudo"
+                    onTriggered: root.activate("mic")
+                }
+            }
 
             Tile {
-                width: parent.cell
+                visible: NightLight.available
+                width: frame.inner
                 density: root.density
-                enabled: root.usable("wifi")
-                focused: root.current === "wifi"
-                on: Networking.wifiEnabled && root.wifi !== null
-                code: on ? 0xF05A9 : 0xF05AA
-                title: "Wi-Fi"
-                sub: !root.wifi ? "sem placa" : !on ? "desligado" : root.network?.name ?? "sem rede"
-                more: true
-                onTriggered: root.activate("wifi")
-                onOpened: root.open("wifi")
-            }
-            Tile {
-                width: parent.cell
-                density: root.density
-                enabled: root.usable("bluetooth")
-                focused: root.current === "bluetooth"
-                on: root.adapter?.enabled ?? false
-                code: !on ? 0xF00B2 : root.linked ? 0xF00B1 : 0xF00AF
-                title: "Bluetooth"
-                sub: !root.adapter ? "sem adaptador" : !on ? "desligado" : root.linked?.name ?? "ligado"
-                more: true
-                onTriggered: root.activate("bluetooth")
-                onOpened: root.open("bluetooth")
-            }
-            Tile {
-                width: parent.cell
-                density: root.density
-                focused: root.current === "dnd"
-                on: Notifications.dnd
-                code: on ? 0xF009B : 0xF009A
-                title: "Não perturbe"
-                sub: on ? "ligado" : "desligado"
-                onTriggered: root.activate("dnd")
-            }
-            Tile {
-                width: parent.cell
-                density: root.density
-                enabled: root.usable("mic")
-                focused: root.current === "mic"
-                on: enabled && !(root.source?.audio?.muted ?? true)
-                code: on ? 0xF036C : 0xF036D
-                title: "Microfone"
-                sub: !enabled ? "sem microfone" : on ? "ligado" : "mudo"
-                onTriggered: root.activate("mic")
+                focused: root.current === "night"
+                on: NightLight.on
+                code: 0xF0594
+                title: "Luz noturna"
+                sub: on ? "ligada" : "desligada"
+                onTriggered: root.activate("night")
             }
         }
 

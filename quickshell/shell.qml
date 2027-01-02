@@ -19,6 +19,10 @@ ShellRoot {
 
     PanelHost {}
 
-    // religa a tela do notebook se o cabo sair com ela desligada, mesmo sem o painel ter aberto
-    Component.onCompleted: Displays.refresh()
+    Component.onCompleted: {
+        // religa a tela do notebook se o cabo sair com ela desligada, mesmo sem o painel ter aberto
+        Displays.refresh()
+        // a luz noturna ligada volta depois de um restart do i3
+        NightLight.refresh()
+    }
 }

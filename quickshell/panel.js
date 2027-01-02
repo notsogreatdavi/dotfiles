@@ -5,6 +5,7 @@
 var ROWS = [
     ["wifi", "bluetooth"],
     ["dnd", "mic"],
+    ["night"],
     ["volume"],
     ["brightness"],
     ["output"],
@@ -68,7 +69,7 @@ function hint(id) {
     if (id === "brightness") return "j k linha · h l ajustar" + CLOSE
     if (id === "output") return "j k linha · Enter abrir" + CLOSE
     if (ACTIONS[id]) return "hjkl mover · Enter " + ACTIONS[id] + CLOSE
-    if (rowOf(id) === 5) return "hjkl mover · Enter aplicar" + CLOSE
+    if (ROWS[rowOf(id)].indexOf("extend") >= 0) return "hjkl mover · Enter aplicar" + CLOSE
     return TOGGLE + (OPENABLE.indexOf(id) >= 0 ? " · o abrir" : "") + CLOSE
 }
 

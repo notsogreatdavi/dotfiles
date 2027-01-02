@@ -12,7 +12,10 @@ test("j e k mantêm a coluna, h e l andam na linha sem dar a volta", () => {
     assert.strictEqual(walk("bluetooth", "ll"), "bluetooth")
     assert.strictEqual(walk("wifi", "h"), "wifi")
     assert.strictEqual(walk("wifi", "k"), "wifi")
-    assert.strictEqual(walk("wifi", "jjjjj"), "extend")
+    assert.strictEqual(walk("wifi", "jjjjjj"), "extend")
+    // sem redshift o botão não existe e a navegação passa por cima
+    assert.strictEqual(walk("mic", "j", ["night"]), "volume")
+    assert.strictEqual(walk("mic", "j"), "night")
     assert.strictEqual(walk("external", "j"), "reboot")
     assert.strictEqual(walk("poweroff", "j"), "poweroff")
 })
