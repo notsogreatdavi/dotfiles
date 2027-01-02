@@ -52,25 +52,6 @@ PanelFrame {
         }
     }
 
-    component Choice: PanelButton {
-        id: choice
-        property var density
-        property string text
-
-        width: caption.implicitWidth + 2 * Theme.spacingMd
-        height: density.control
-        base: Theme.darkBackground
-        border { width: 1; color: Theme.darkBorder }
-
-        Label {
-            id: caption
-            density: choice.density
-            anchors.centerIn: parent
-            text: choice.text
-            font.weight: Font.Medium
-        }
-    }
-
     Connections {
         target: Panels
         enabled: root.keyboard
