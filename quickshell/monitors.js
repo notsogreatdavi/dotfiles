@@ -72,8 +72,9 @@ function layout(outputs, mode) {
     if (!internal) return null
     var keep = off(outputs, [internal.name, external.name])
     if (mode === "extend") {
+        // o monitor externo fica à esquerda do notebook na mesa
         return ["--output", internal.name].concat(native(internal), ["--pos", "0x0", "--output", external.name],
-            native(external), ["--primary", "--right-of", internal.name], keep)
+            native(external), ["--primary", "--left-of", internal.name], keep)
     }
     // espelhar na maior resolução do externo que a tela interna também tem
     var common = [external.preferred].concat(external.modes).find(function (size) {

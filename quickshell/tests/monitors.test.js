@@ -37,7 +37,7 @@ test("reconhece o layout ligado", () => {
 test("monta os argumentos de cada layout", () => {
     const outputs = parse(xrandr(ON, OFF, EXTERNAL_MODES))
     assert.strictEqual(layout(outputs, "extend").join(" "),
-        "--output eDP-1 --mode 1920x1200 --pos 0x0 --output HDMI-1 --mode 1920x1080 --primary --right-of eDP-1")
+        "--output eDP-1 --mode 1920x1200 --pos 0x0 --output HDMI-1 --mode 1920x1080 --primary --left-of eDP-1")
     assert.strictEqual(layout(outputs, "mirror").join(" "),
         "--output eDP-1 --mode 1920x1080 --primary --pos 0x0 --output HDMI-1 --mode 1920x1080 --same-as eDP-1")
     assert.strictEqual(layout(outputs, "external").join(" "),
