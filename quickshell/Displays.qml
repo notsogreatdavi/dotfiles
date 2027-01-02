@@ -11,6 +11,12 @@ Singleton {
     id: root
     property var outputs: []
     readonly property string mode: Monitors.current(outputs)
+    readonly property var labels: ({
+        extend: "Estender",
+        mirror: "Espelhar",
+        external: "Só externo",
+        internal: "Só notebook"
+    })
     property bool stale: false
     // tentativas seguidas de religar a tela: sem limite, um xrandr que falha rodaria em laço
     property int rescues: 0

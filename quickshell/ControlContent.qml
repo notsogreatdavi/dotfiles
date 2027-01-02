@@ -19,12 +19,6 @@ Item {
     readonly property var network: wifi?.networks.values.find(network => network.connected) ?? null
     readonly property var battery: UPower.displayDevice
 
-    readonly property var layouts: [
-        { id: "extend", label: "Estender" },
-        { id: "mirror", label: "Espelhar" },
-        { id: "external", label: "Só externo" },
-        { id: "internal", label: "Só notebook" }
-    ]
     readonly property var power: [
         { id: "lock", code: 0xF033E },
         { id: "suspend", code: 0xF0904 },
@@ -39,8 +33,8 @@ Item {
         if (!source?.audio) list.push("mic")
         if (!sink?.audio) list.push("volume", "output")
         if (!Brightness.available || Displays.mode === "external") list.push("brightness")
-        for (const layout of layouts)
-            if (!Displays.available(layout.id)) list.push(layout.id)
+        for (const layout of Object.keys(Displays.labels))
+            if (!Displays.available(layout)) list.push(layout)
         return list
     }
 
@@ -273,54 +267,11 @@ Item {
                 font.pixelSize: root.density.textSmall
                 font.weight: Font.Medium
             }
-            Rectangle {
+            LayoutSwitcher {
                 width: frame.inner
-                height: root.density.control + 2 * Theme.spacingMicro
-                radius: Theme.radiusDefault
-                color: Theme.darkBackground
-
-                Row {
-                    id: segments
-                    x: Theme.spacingMicro
-                    y: Theme.spacingMicro
-                    spacing: Theme.spacingMicro
-
-                    Repeater {
-                        model: root.layouts
-
-                        PanelButton {
-                            id: segment
-                            required property var modelData
-                            readonly property bool chosen: Displays.mode === modelData.id
-
-                            width: (frame.inner - 5 * Theme.spacingMicro) / 4
-                            height: root.density.control
-                            enabled: root.usable(modelData.id)
-                            focused: root.current === modelData.id
-                            base: chosen ? Theme.darkElevated : Qt.alpha(Theme.darkElevated, 0)
-                            onTriggered: root.activate(modelData.id)
-
-                            Label {
-                                density: root.density
-                                anchors.centerIn: parent
-                                text: segment.modelData.label
-                                color: !segment.enabled ? Theme.textMuted
-                                    : segment.chosen || segment.pressed ? Theme.textPrimary
-                                    : Theme.textSecondary
-                                font.pixelSize: root.density.textSmall
-                                font.weight: segment.chosen ? Font.Medium : Font.Normal
-                            }
-                            Rectangle {
-                                visible: segment.chosen
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                y: parent.height - 6
-                                width: 16
-                                height: 2
-                                color: Theme.accentPrimary
-                            }
-                        }
-                    }
-                }
+                density: root.density
+                cursor: root.current
+                onPicked: layout => root.activate(layout)
             }
         }
 
