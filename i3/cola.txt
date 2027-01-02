@@ -21,6 +21,7 @@ i3    Super+Shift+n            central de notificações (jk, d, Enter, Esc)
 i3    Super+n                  dispensar o aviso mais novo
 i3    Super+.                  ações de um aviso
 i3    Super+Shift+v            histórico de cópias (Ctrl+d apaga)
+i3    Super+p                  layout dos monitores
 i3    Super+Shift+s            captura de tela
 zsh   Esc ou Caps              modo normal (i volta a escrever)
 zsh   k / j                    histórico, no modo normal

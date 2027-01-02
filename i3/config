@@ -184,6 +184,7 @@ bindsym $mod+Shift+v exec --no-startup-id clipboard
 
 # ─── Keybindings: Display ────────────────────────────────────────────────────
 
+bindsym $mod+p       exec --no-startup-id qs -p ~/.config/quickshell ipc call monitors toggle
 bindsym $mod+Shift+t exec --no-startup-id rotate-screen
 
 # ─── Keybindings: Sistema ────────────────────────────────────────────────────
