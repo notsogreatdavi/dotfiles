@@ -37,13 +37,19 @@ test("reconhece o layout ligado", () => {
 test("monta os argumentos de cada layout", () => {
     const outputs = parse(xrandr(ON, OFF, EXTERNAL_MODES))
     assert.strictEqual(layout(outputs, "extend").join(" "),
-        "--output eDP-1 --auto --pos 0x0 --output HDMI-1 --auto --primary --right-of eDP-1")
+        "--output eDP-1 --mode 1920x1200 --pos 0x0 --output HDMI-1 --mode 1920x1080 --primary --right-of eDP-1")
     assert.strictEqual(layout(outputs, "mirror").join(" "),
         "--output eDP-1 --mode 1920x1080 --primary --pos 0x0 --output HDMI-1 --mode 1920x1080 --same-as eDP-1")
     assert.strictEqual(layout(outputs, "external").join(" "),
-        "--output HDMI-1 --auto --primary --pos 0x0 --output eDP-1 --off")
+        "--output HDMI-1 --mode 1920x1080 --primary --pos 0x0 --output eDP-1 --off")
     assert.strictEqual(layout(outputs, "internal").join(" "),
-        "--output eDP-1 --auto --primary --pos 0x0")
+        "--output eDP-1 --mode 1920x1200 --primary --pos 0x0")
+})
+
+test("depois de espelhar, estender volta à resolução nativa do notebook", () => {
+    const mirrored = parse(xrandr(`connected primary 1920x1080+0+0 ${NORMAL}`, `connected 1920x1080+0+0 ${NORMAL}`)
+        .replace("60.00*+  48.00", "60.00 +  48.00").replace("1920x1080     60.00\n", "1920x1080     60.00*\n"))
+    assert.match(layout(mirrored, "extend").join(" "), /--output eDP-1 --mode 1920x1200 /)
 })
 
 test("sem monitor externo só existe o layout interno", () => {
@@ -53,8 +59,8 @@ test("sem monitor externo só existe o layout interno", () => {
 
 test("cabo retirado em só externo religa a tela interna", () => {
     assert.strictEqual(rescue(parse(xrandr(OFF, UNPLUGGED, ""))).join(" "),
-        "--output eDP-1 --auto --primary --pos 0x0 --output HDMI-1 --off")
-    assert.strictEqual(rescue(parse(xrandr(OFF, GONE, ""))).join(" "), "--output eDP-1 --auto --primary --pos 0x0")
+        "--output eDP-1 --mode 1920x1200 --primary --pos 0x0 --output HDMI-1 --off")
+    assert.strictEqual(rescue(parse(xrandr(OFF, GONE, ""))).join(" "), "--output eDP-1 --mode 1920x1200 --primary --pos 0x0")
     assert.strictEqual(rescue(parse(xrandr(OFF, RIGHT))), null)
     assert.strictEqual(rescue(parse(xrandr(ON, UNPLUGGED, ""))), null)
     assert.strictEqual(rescue([]), null)

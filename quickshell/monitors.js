@@ -50,31 +50,38 @@ function off(outputs, keep) {
         .reduce(function (args, output) { return args.concat("--output", output.name, "--off") }, [])
 }
 
+// "--auto" mantém o modo de uma tela já ligada: depois de espelhar, ela ficaria na resolução menor
+function native(output) {
+    return output.preferred ? ["--mode", output.preferred] : ["--auto"]
+}
+
 // argumentos do xrandr para um layout, ou null se faltar monitor
 function layout(outputs, mode) {
     var internal = internalOf(outputs)
     var external = externalOf(outputs)
     if (mode === "internal") {
         if (!internal) return null
-        return ["--output", internal.name, "--auto", "--primary", "--pos", "0x0"].concat(off(outputs, [internal.name]))
+        return ["--output", internal.name].concat(native(internal), ["--primary", "--pos", "0x0"],
+            off(outputs, [internal.name]))
     }
     if (!external) return null
     if (mode === "external") {
-        return ["--output", external.name, "--auto", "--primary", "--pos", "0x0"].concat(off(outputs, [external.name]))
+        return ["--output", external.name].concat(native(external), ["--primary", "--pos", "0x0"],
+            off(outputs, [external.name]))
     }
     if (!internal) return null
     var keep = off(outputs, [internal.name, external.name])
     if (mode === "extend") {
-        return ["--output", internal.name, "--auto", "--pos", "0x0",
-            "--output", external.name, "--auto", "--primary", "--right-of", internal.name].concat(keep)
+        return ["--output", internal.name].concat(native(internal), ["--pos", "0x0", "--output", external.name],
+            native(external), ["--primary", "--right-of", internal.name], keep)
     }
     // espelhar na maior resolução do externo que a tela interna também tem
     var common = [external.preferred].concat(external.modes).find(function (size) {
         return size && internal.modes.indexOf(size) >= 0
     })
-    var size = common ? ["--mode", common] : ["--auto"]
-    return ["--output", internal.name].concat(size, ["--primary", "--pos", "0x0",
-        "--output", external.name], size, ["--same-as", internal.name], keep)
+    return ["--output", internal.name].concat(common ? ["--mode", common] : native(internal),
+        ["--primary", "--pos", "0x0", "--output", external.name], common ? ["--mode", common] : native(external),
+        ["--same-as", internal.name], keep)
 }
 
 // com "só externo" e o cabo retirado não sobra tela: religa a interna
