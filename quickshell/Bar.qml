@@ -52,10 +52,14 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             source: "assets/cloud-" + bar.density.cloud + ".png"
 
+            // esquerdo abre a central, direito o launcher
             MouseArea {
                 anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/rofi/launchers/type-7/launcher.sh"])
+                onClicked: mouse => mouse.button === Qt.RightButton
+                    ? Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/rofi/launchers/type-7/launcher.sh"])
+                    : Panels.central(bar.output, "root")
             }
         }
         Divider {}
