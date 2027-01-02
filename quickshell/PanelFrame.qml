@@ -9,10 +9,14 @@ Surface {
     property alias actions: extra.data
     // o que o botão fechar faz
     property var closer: () => Panels.close(true)
+    // o que o botão voltar faz; sem função, não há botão
+    property var goBack: null
+    property int bodyPadding: Theme.spacingMd
+    property int bodySpacing: Theme.spacingMd
     default property alias items: body.data
     readonly property real inner: body.width - 2 * body.padding
     // altura que o corpo não pode usar quando o painel tem lista rolável
-    readonly property real chrome: density.panelHeader + 2 * body.padding
+    readonly property real chrome: density.panelHeader + 2 * bodyPadding
 
     implicitWidth: density.panelWidth
     implicitHeight: content.implicitHeight
@@ -45,9 +49,18 @@ Surface {
                 height: 1
                 color: Theme.darkBorder
             }
+            SquareButton {
+                id: back
+                density: root.density
+                visible: root.goBack !== null
+                x: Theme.spacingMd
+                anchors.verticalCenter: parent.verticalCenter
+                code: 0xF0141
+                onTriggered: root.goBack()
+            }
             Label {
                 density: root.density
-                x: Theme.spacingMd
+                x: back.visible ? back.x + back.width + Theme.spacingBase : Theme.spacingMd
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.title
                 font.pixelSize: root.density.textTitle
@@ -74,8 +87,8 @@ Surface {
         Column {
             id: body
             width: parent.width
-            padding: Theme.spacingMd
-            spacing: Theme.spacingMd
+            padding: root.bodyPadding
+            spacing: root.bodySpacing
         }
     }
 }

@@ -14,6 +14,7 @@ Singleton {
     readonly property color textSecondary: "#7A90A8"
     readonly property color textMuted: "#4A5A70"
     readonly property color accentPrimary: "#6BA3E8"
+    readonly property color accentHighlight: "#45C4C4"
     readonly property color statusSuccess: "#7ABF8A"
     readonly property color statusWarning: "#E0B84A"
     readonly property color statusError: "#CC6070"
@@ -41,10 +42,10 @@ Singleton {
     function density(internal) {
         return internal
             ? { barHeight: 40, textSmall: 14, text: 16, textTitle: 20, icon: 20, control: 40,
-                panelWidth: 480, monitorWidth: 624, panelHeader: 56, cloud: 32, chipWidth: 40, chipHeight: 32,
+                panelWidth: 480, monitorWidth: 624, panelHeader: 56, row: 56, cloud: 32, chipWidth: 40, chipHeight: 32,
                 osdWidth: 416, osdHeight: 64, osdBlock: 10, osdIcon: 32 }
             : { barHeight: 32, textSmall: 12, text: 14, textTitle: 16, icon: 16, control: 32,
-                panelWidth: 400, monitorWidth: 520, panelHeader: 48, cloud: 24, chipWidth: 32, chipHeight: 24,
+                panelWidth: 400, monitorWidth: 520, panelHeader: 48, row: 48, cloud: 24, chipWidth: 32, chipHeight: 24,
                 osdWidth: 360, osdHeight: 56, osdBlock: 8, osdIcon: 24 }
     }
 }

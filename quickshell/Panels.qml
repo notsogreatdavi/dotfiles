@@ -12,7 +12,7 @@ Singleton {
 
     // monitor com o painel aberto; vazio quando fechado
     property string output: ""
-    // "control", "notifications", "monitors" ou "confirm"
+    // "control", "central", "notifications", "monitors" ou "confirm"
     property string panel: "control"
     // a confirmação de monitores só sai com uma resposta
     readonly property bool sticky: panel === "confirm"
@@ -25,7 +25,12 @@ Singleton {
     property var restore: null
     property string pending: ""
 
-    signal keyPressed(int key, string text)
+    // ramo à vista na central
+    property string branch: "root"
+    // o que a central mostra, para o "status" do IPC
+    property string report: ""
+
+    signal keyPressed(int key, string text, int modifiers, bool repeat)
 
     // pedir o outro painel com um aberto só troca o conteúdo: a tela cheia guardada continua
     function toggle(name, which) {
@@ -34,6 +39,16 @@ Singleton {
         panel = which
         if (!shown) show(name)
         else if (same) close(true)
+    }
+
+    // pedir o ramo à vista fecha; outro ramo só troca
+    function central(name, next) {
+        if (Displays.pending) return
+        const same = shown && panel === "central" && branch === next
+        branch = next
+        panel = "central"
+        if (same) close(true)
+        else if (!shown) show(name)
     }
 
     // name vazio: o monitor em foco
@@ -84,6 +99,12 @@ Singleton {
 
     function run(command) {
         close(true)
+        Quickshell.execDetached(command)
+    }
+
+    // abre outro programa: a tela cheia não volta para não o cobrir
+    function leaveTo(command) {
+        close(false)
         Quickshell.execDetached(command)
     }
 
@@ -143,6 +164,27 @@ Singleton {
                 pending: Displays.pending?.mode ?? "",
                 left: Displays.left,
                 panel: root.shown ? root.panel : ""
+            })
+        }
+    }
+
+    // central.sh: qs -p ~/.config/quickshell ipc call central toggle <ramo> <hora em ms>
+    IpcHandler {
+        target: "central"
+
+        function toggle(branch: string, asked: string): string {
+            // o atalho já desistiu de esperar e abriu o menu rofi
+            if (Date.now() - Number(asked) > 1800) return "late"
+            root.central("", ["energy", "keys"].includes(branch) ? branch : "root")
+            return "ok"
+        }
+
+        function status(): string {
+            return JSON.stringify({
+                panel: root.shown ? root.panel : "",
+                output: root.output,
+                branch: root.branch,
+                view: root.report
             })
         }
     }

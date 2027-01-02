@@ -73,8 +73,8 @@ Scope {
                 Keys.onPressed: event => {
                     event.accepted = true
                     // segurar só repete a navegação: um Enter segurado ligaria e desligaria em série
-                    if (event.isAutoRepeat && !"hjkl".includes(event.text)) return
-                    Panels.keyPressed(event.key, event.text)
+                    if (event.isAutoRepeat && !"hjkl".includes(event.text) && event.key !== Qt.Key_Backspace) return
+                    Panels.keyPressed(event.key, event.text, event.modifiers, event.isAutoRepeat)
                 }
 
                 MouseArea {
@@ -84,13 +84,18 @@ Scope {
                 }
 
                 Loader {
-                    // os cartões de monitor ficam embaixo, no centro; os painéis, no canto da barra
+                    // os cartões de monitor ficam embaixo, no centro; a central, sob a nuvem da barra;
+                    // os outros painéis, no canto do status
                     readonly property bool low: Panels.panel === "monitors" || Panels.sticky
+                    readonly property bool menu: Panels.panel === "central"
 
                     active: overlay.target
-                    x: low ? (parent.width - width) / 2 : parent.width - width - Theme.edge
+                    x: low ? (parent.width - width) / 2 : menu ? Theme.edge : parent.width - width - Theme.edge
                     y: low ? parent.height - height - 80 : overlay.density.barHeight + Theme.edge
-                    sourceComponent: low ? monitors : Panels.panel === "notifications" ? center : control
+                    sourceComponent: low ? monitors
+                        : menu ? central
+                        : Panels.panel === "notifications" ? center
+                        : control
                 }
 
                 Component {
@@ -108,6 +113,14 @@ Scope {
 
                     ControlContent {
                         density: overlay.density
+                    }
+                }
+                Component {
+                    id: central
+
+                    Central {
+                        density: overlay.density
+                        maxHeight: overlay.modelData.height - overlay.density.barHeight - 2 * Theme.edge
                     }
                 }
                 Component {
