@@ -58,18 +58,21 @@ tiling_drag modifier titlebar
 # A central lista os atalhos a partir deste arquivo: a descrição vem de um comentário
 # "#:" acima das linhas bindsym, e "#: -" esconde o grupo
 
+# central.sh cai no menu rofi de energia se o shell não responder
+set $central bash ~/.config/quickshell/central.sh
+
 #: terminal
 bindsym $mod+Return       exec ghostty
 #: abrir um programa
 bindsym $mod+d            exec --no-startup-id ~/.config/rofi/launchers/type-7/launcher.sh
 #: ir para uma janela aberta
 bindsym $mod+g            exec --no-startup-id ~/.config/rofi/launchers/type-7/launcher.sh window
-#: menu do sistema
-bindsym $mod+m            exec --no-startup-id menus
-#: cola
-bindsym $mod+F1           exec --no-startup-id rofi -dmenu -i -no-custom -no-config -p cola -input ~/.config/i3/cola.txt -theme ~/.config/polybar/scripts/rofi/cola.rasi
-#: menu de energia
-bindsym $mod+o            exec --no-startup-id ~/.config/polybar/scripts/powermenu.sh
+#: central do sistema
+bindsym $mod+m            exec --no-startup-id $central root
+#: atalhos
+bindsym $mod+F1           exec --no-startup-id $central keys
+#: energia
+bindsym $mod+o            exec --no-startup-id $central energy
 #: fechar a janela
 bindsym $mod+Shift+q      kill
 
