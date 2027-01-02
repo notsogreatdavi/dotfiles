@@ -7,6 +7,8 @@ Surface {
     required property string title
     // botões do cabeçalho antes do fechar
     property alias actions: extra.data
+    // o que o botão fechar faz
+    property var closer: () => Panels.close(true)
     default property alias items: body.data
     readonly property real inner: body.width - 2 * body.padding
     // altura que o corpo não pode usar quando o painel tem lista rolável
@@ -64,7 +66,7 @@ Surface {
                     density: root.density
                     code: 0xF0156
                     tint: Theme.textSecondary
-                    onTriggered: Panels.close(true)
+                    onTriggered: root.closer()
                 }
             }
         }

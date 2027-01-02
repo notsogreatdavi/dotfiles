@@ -12,8 +12,10 @@ Singleton {
 
     // monitor com o painel aberto; vazio quando fechado
     property string output: ""
-    // "control" ou "notifications"
+    // "control", "notifications", "monitors" ou "confirm"
     property string panel: "control"
+    // a confirmação de monitores só sai com uma resposta
+    readonly property bool sticky: panel === "confirm"
     readonly property bool shown: output !== ""
     // foco alheio só fecha depois que o painel recebeu o dele
     property bool armed: false
@@ -27,6 +29,7 @@ Singleton {
 
     // pedir o outro painel com um aberto só troca o conteúdo: a tela cheia guardada continua
     function toggle(name, which) {
+        if (Displays.pending) return
         const same = which === panel
         panel = which
         if (!shown) show(name)
@@ -40,7 +43,18 @@ Singleton {
         probe.running = true
     }
 
+    // chamada até a confirmação estar à vista num monitor que existe
+    function ask() {
+        if (shown && sticky && I3State.outputs[output]) return
+        if (shown && !sticky) close(true)
+        output = ""
+        panel = "confirm"
+        show("")
+    }
+
     function enter(outputs) {
+        // respondida enquanto a árvore do i3 era lida
+        if (sticky && !Displays.pending) return
         const name = outputs[pending] ? pending
             : Object.keys(outputs).find(other => outputs[other].focused) ?? I3State.primary
         const entry = outputs[name]
@@ -90,13 +104,46 @@ Singleton {
 
     Process {
         id: leave
-        onExited: root.output = root.pending
+        onExited: {
+            root.output = root.pending
+            // a confirmação foi respondida enquanto o app saía da tela cheia
+            if (root.sticky && !Displays.pending) root.close(true)
+        }
     }
 
     Connections {
         target: I3State
         function onOutputsChanged() {
-            if (root.shown && I3State.outputs[root.output]?.visible !== root.workspace) root.close(false)
+            if (root.shown && !root.sticky && I3State.outputs[root.output]?.visible !== root.workspace)
+                root.close(false)
+        }
+    }
+
+    Connections {
+        target: Displays
+        function onPendingChanged() {
+            if (!Displays.pending && root.sticky) root.close(true)
+        }
+    }
+
+    // $mod+p: qs -p ~/.config/quickshell ipc call monitors toggle
+    IpcHandler {
+        target: "monitors"
+
+        function toggle(): void {
+            Displays.dismissOffer()
+            root.toggle("", "monitors")
+        }
+
+        function status(): string {
+            return JSON.stringify({
+                mode: Displays.mode,
+                offer: Displays.offer,
+                offerLeft: Displays.offerLeft,
+                pending: Displays.pending?.mode ?? "",
+                left: Displays.left,
+                panel: root.shown ? root.panel : ""
+            })
         }
     }
 

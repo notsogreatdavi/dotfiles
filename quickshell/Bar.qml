@@ -38,6 +38,10 @@ PanelWindow {
         host: bar
     }
 
+    MonitorToast {
+        host: bar
+    }
+
     Row {
         id: left
         x: Theme.edge

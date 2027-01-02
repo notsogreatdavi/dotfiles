@@ -20,7 +20,8 @@ Scope {
         if (!screen) return
         // flutuante mesmo sem o for_window do i3/config, que só evita o quadro lado a lado.
         // O tamanho antes da posição: o resize do i3 mexe na posição
-        command(name, "floating enable, border none, resize set " + screen.width + " px " + screen.height + " px, "
+        command(name, "floating enable, border none, " + (Panels.sticky ? "sticky enable, " : "")
+            + "resize set " + screen.width + " px " + screen.height + " px, "
             + "move absolute position " + screen.x + " px " + screen.y + " px")
         command(Panels.output, "focus")
     }
@@ -41,7 +42,8 @@ Scope {
 
             if (own && data.change === "new") root.place(name.slice(root.prefix.length))
             else if (own && data.change === "focus" && name === root.prefix + Panels.output) Panels.armed = true
-            else if (!own && data.change === "focus" && Panels.armed && !root.coversAnother(data.container.id))
+            else if (!own && data.change === "focus" && Panels.armed && !Panels.sticky
+                    && !root.coversAnother(data.container.id))
                 Panels.close(false)
         }
     }
@@ -62,7 +64,7 @@ Scope {
             color: "transparent"
 
             // fechada pelo i3 ($mod+Shift+q)
-            onClosed: Panels.close(true)
+            onClosed: Panels.sticky ? Displays.revert() : Panels.close(true)
 
             Item {
                 anchors.fill: parent
@@ -78,18 +80,27 @@ Scope {
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                    onClicked: Panels.close(true)
+                    onClicked: if (!Panels.sticky) Panels.close(true)
                 }
 
                 Loader {
+                    // os cartões de monitor ficam embaixo, no centro; os painéis, no canto da barra
+                    readonly property bool low: Panels.panel === "monitors" || Panels.sticky
+
                     active: overlay.target
-                    anchors {
-                        top: parent.top
-                        right: parent.right
-                        topMargin: overlay.density.barHeight + Theme.edge
-                        rightMargin: Theme.edge
+                    x: low ? (parent.width - width) / 2 : parent.width - width - Theme.edge
+                    y: low ? parent.height - height - 80 : overlay.density.barHeight + Theme.edge
+                    sourceComponent: low ? monitors : Panels.panel === "notifications" ? center : control
+                }
+
+                Component {
+                    id: monitors
+
+                    MonitorCard {
+                        density: overlay.density
+                        keyboard: true
+                        confirm: Panels.sticky
                     }
-                    sourceComponent: Panels.panel === "notifications" ? center : control
                 }
 
                 Component {
